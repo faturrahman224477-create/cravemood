@@ -53,7 +53,7 @@ class Range {
   setVerticalAlignment() { return this; }
   setHorizontalAlignment() { return this; }
   setWrap() { return this; }
-  setBorder() { return this; }
+  setBorder() { this.s.borders.push([this.r, this.nr]); return this; }
   merge() { this.s.merged.push(`${this.r}:${this.c}`); return this; }
   breakApart() { return this; }
   setDataValidation(dv) { this.s.dv.push({ r: this.r, c: this.c, nr: this.nr, dv }); return this; }
@@ -62,7 +62,7 @@ class Range {
 class Sheet {
   constructor(name, id) {
     this.name = name; this.id = id; this.cells = []; this.dv = []; this.cf = [];
-    this.merged = []; this.frozenRows = 0; this.frozenCols = 0; this.widths = {};
+    this.merged = []; this.borders = []; this.frozenRows = 0; this.frozenCols = 0; this.widths = {};
   }
   getName() { return this.name; }
   getSheetId() { return this.id; }
@@ -124,6 +124,8 @@ const rows = [
   ['SES-3', 'USR-3', 'Rizky', '628133', '', '2026-11-26', '13:05 WITA', 'Google', 'Desktop', 'en', 'rekomendasi', 'lapar', 'manis', 21, 512, 'Konro Bakar', 'Konro HN', 'Ya', 'GrabFood', 'Aktif', '3 Bulan', new Date(2026, 10, 20), new Date(2027, 1, 20), 'QRIS', 'Manual', 49000, 2950, 520, '-'],
 ];
 rows.forEach(r => data.appendRow(r));
+// satu baris kosong di tengah (seperti sheet asli: baris uji yang dihapus)
+data.getRange(7, 1, 1, 29).setValues([['SES-4', 'USR-4', 'Piddal', '628144', '', '2026-11-29', '01:07 WITA', 'Direct', 'Mobile', 'id', 'chat', 'senang', '', 0, 0, '', '', 'Tidak', '-', 'Aktif', 'Free', '', '', '-', '-', 0, 0, 0, '-']]);
 
 const SpreadsheetApp = {
   getActiveSpreadsheet: () => ss,
@@ -166,6 +168,8 @@ console.log('\n=== dropdowns ===');
 d.dv.forEach(x => console.log(' col', x.c, 'rows', x.nr));
 
 console.log('\n=== conditional formats:', d.cf.length, 'rules ===');
+console.log('=== border blocks (row, jumlah baris) ===');
+console.log(' ', JSON.stringify(d.borders));
 
 console.log('\n=== sisa_hari formula (AD2) ===');
 console.log(String(d.getRange(2, c.sisa).getValue()).slice(0, 120) + '…');

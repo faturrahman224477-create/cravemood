@@ -444,9 +444,11 @@ function styleSheet_(sh, c) {
   if (c.mulai) sh.getRange(2, c.mulai, last, 1).setNumberFormat('yyyy-mm-dd');
   if (c.akhir) sh.getRange(2, c.akhir, last, 1).setNumberFormat('yyyy-mm-dd');
 
-  /* garis tipis + selaraskan */
-  sh.getRange(1, 1, last, nCol).setVerticalAlignment('middle')
+  /* garis tipis hanya di baris yang ada isinya — kalau ada baris kosong di
+     tengah (mis. sisa baris uji yang dihapus), jangan digambar kotak kosong */
+  sh.getRange(1, 1, 1, nCol).setVerticalAlignment('middle')
     .setBorder(true, true, true, true, true, true, C.pink, SpreadsheetApp.BorderStyle.SOLID);
+  borderBlocks_(sh, nCol, last);
 
   /* warna otomatis */
   const rules = [];
@@ -479,6 +481,24 @@ function styleSheet_(sh, c) {
       C.red, '#8a1f2d'));
   }
   sh.setConditionalFormatRules(rules);
+}
+
+/** Gambar border hanya pada blok baris yang berisi data. */
+function borderBlocks_(sh, nCol, last) {
+  const n = Math.max(last - 1, 1);
+  const colA = sh.getRange(2, 1, n, 1).getValues();
+  const blocks = [];
+  let start = -1;
+  for (let i = 0; i < colA.length; i++) {
+    const filled = String(colA[i][0]).trim() !== '';
+    if (filled && start < 0) start = i + 2;
+    if (!filled && start > 0) { blocks.push([start, i + 1]); start = -1; }
+  }
+  if (start > 0) blocks.push([start, last]);
+  blocks.forEach(function (b) {
+    sh.getRange(b[0], 1, b[1] - b[0] + 1, nCol)
+      .setBorder(true, true, true, true, true, true, C.pink, SpreadsheetApp.BorderStyle.SOLID);
+  });
 }
 
 function cfText_(range, text, bg, fg) {
