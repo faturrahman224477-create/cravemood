@@ -144,3 +144,4 @@ d_teh.mp3	Teh Tarik Hangat
 d_airjeruk.mp3	Air Jeruk Hangat
 d_bubur.mp3	Bubur Ayam Spesial
 cimo-voice.mp3	Hai, aku Cimo. Temanmu yang suka nyari makanan sesuai mood kamu.
+f_langok.mp3	Siap, sekarang aku pakai bahasa Indonesia.

@@ -21,7 +21,10 @@ const MOODS = [
 const MOOD_ALIAS = { capek: 'sedih', kecewa: 'sedih' };
 const normMood = k => (MOODS.some(m => m.k === k) ? k : (MOOD_ALIAS[k] || 'bingung'));
 
-const CATS = ['Semua','Snack','Heavy Meal'];
+/* Home filter row. Snack / Heavy Meal were removed on purpose: Cimo recommends
+   by mood, and the extra chips only made the choice harder. Keep the array so
+   the renderer still works if a filter is ever added back. */
+const CATS = ['Semua'];
 
 /* mood + category translations: [label, sub, dish] */
 const MOODI18N = {
@@ -84,7 +87,7 @@ const LANGS = [
 
 const I18N = {
   id: {
-    tagline:'Makan sesuai moodmu', best_match:'Paling cocok', viral:'Viral', item:'item',
+    tagline:'Makan sesuai moodmu', best_match:'Paling cocok', viral:'Viral', tag_fit:'Cocok buatmu', item:'item',
     nav_home:'Beranda', nav_spin:'Cimo Spinner', nav_chat:'Cimo Live Chat', nav_cart:'Pesanan', nav_recap:'Recap Mood', nav_profile:'Profil',
     on_title:'Kenalan dulu, yuk!', on_sub:'Aku Cimo. Aku bantu pilihin makanan sesuai perasaanmu hari ini.',
     on_name:'Nama panggilan', on_name_ph:'Contoh: Aisyah', on_lang:'Bahasa', on_go:'Mulai sekarang',
@@ -104,6 +107,8 @@ const I18N = {
     cart_total:'Perkiraan total makanan', est:'Perkiraan', cart_plat:'Lanjut pesan lewat', cart_go:'Buka aplikasi', cart_share:'Bagikan pilihanku',
     cart_note:'Harga adalah perkiraan per porsi. Total akhir (ongkir, biaya layanan, promo) dihitung di aplikasi platform.',
     recap_t:'Recap Mood', recap_sub:'Perjalanan perasaanmu bulan ini.', recap_day:'Hari tercatat', recap_streak:'Hari beruntun', recap_top:'Mood terbanyak',
+    recap_share:'Bagikan recap', recap_empty_t:'Kalendermu masih kosong', recap_empty_s:'Pilih mood pertamamu di Beranda. Begitu kamu pilih, hari ini langsung muncul di sini.', recap_empty_cta:'Pilih mood',
+    share_recap_t:'Recap mood-ku', share_recap_done:'Recap kamu siap dibagikan', share_recap_hint:'Tempel di story atau kirim ke teman. Makin sering kamu catat, makin hidup kalendernya.', share_recap_cap:'{name} sudah mencatat {days} hari mood bulan ini. Mood terbanyak: {mood}.',
     prof_t:'Profil', prof_acc:'Akun', prof_lang:'Bahasa aplikasi', prof_voice:'Suara Cimo', prof_sound:'Efek suara',
     prof_sound_sub:'Bunyi klik saat menambah makanan', prof_design:'Desain Cimo', prof_admin:'Panel database', prof_data:'Data & cadangan',
     prof_export:'Unduh data (JSON)', prof_logout:'Keluar', prof_saved:'Tersimpan',
@@ -170,7 +175,7 @@ const I18N = {
     share_more:'Lainnya', share_hint:'Ketuk ikon untuk bagikan ke story atau simpan gambarnya.',
   },
   en: {
-    tagline:'Eat according to your mood', best_match:'Best match', viral:'Viral', item:'item',
+    tagline:'Eat according to your mood', best_match:'Best match', viral:'Viral', tag_fit:'Fits you', item:'item',
     nav_home:'Home', nav_spin:'Cimo Spinner', nav_chat:'Cimo Live Chat', nav_cart:'Order', nav_recap:'Mood Recap', nav_profile:'Profile',
     on_title:'Let us get to know each other!', on_sub:'I am Cimo. I will pick food that fits how you feel today.',
     on_name:'Nickname', on_name_ph:'e.g. Aisyah', on_lang:'Language', on_go:'Start now',
@@ -190,6 +195,8 @@ const I18N = {
     cart_total:'Estimated total food', est:'Estimate', cart_plat:'Continue on', cart_go:'Open app', cart_share:'Share my picks',
     cart_note:'Prices are per-portion estimates. Final total (delivery, service fee, promo) is calculated in the platform app.',
     recap_t:'Mood Recap', recap_sub:'Your feeling journey this month.', recap_day:'Days logged', recap_streak:'Day streak', recap_top:'Top mood',
+    recap_share:'Share recap', recap_empty_t:'Your calendar is still empty', recap_empty_s:'Pick your first mood on Home. As soon as you do, today shows up right here.', recap_empty_cta:'Pick a mood',
+    share_recap_t:'My mood recap', share_recap_done:'Your recap is ready to share', share_recap_hint:'Drop it in a story or send it to a friend. The more you log, the more alive the calendar gets.', share_recap_cap:'{name} logged {days} mood days this month. Top mood: {mood}.',
     prof_t:'Profile', prof_acc:'Account', prof_lang:'App language', prof_voice:'Cimo voice', prof_sound:'Sound effects',
     prof_sound_sub:'Click sound when adding food', prof_design:'Cimo design', prof_admin:'Database panel', prof_data:'Data & backup',
     prof_export:'Download data (JSON)', prof_logout:'Sign out', prof_saved:'Saved',
@@ -253,7 +260,7 @@ const I18N = {
     share_more:'More', share_hint:'Tap an icon to share to your story or save the image.',
   },
   zh: {
-    tagline:'按心情吃饭', best_match:'最合适', viral:'爆款', item:'件',
+    tagline:'按心情吃饭', best_match:'最合适', viral:'爆款', tag_fit:'适合你', item:'件',
     nav_home:'首页', nav_spin:'Cimo 转盘', nav_chat:'Cimo 聊天', nav_cart:'订单', nav_recap:'心情回顾', nav_profile:'我的',
     on_title:'先认识一下吧！', on_sub:'我是 Cimo。我会根据你今天的心情帮你选食物。',
     on_name:'昵称', on_name_ph:'例如：小雅', on_lang:'语言', on_go:'开始使用',
@@ -273,6 +280,8 @@ const I18N = {
     cart_total:'预估餐费总计', est:'预估', cart_plat:'继续在以下平台下单', cart_go:'打开应用', cart_share:'分享我的选择',
     cart_note:'价格为每份预估价。最终总价（配送费、服务费、优惠）以平台应用为准。',
     recap_t:'心情回顾', recap_sub:'这个月的心情轨迹。', recap_day:'记录天数', recap_streak:'连续天数', recap_top:'最常见心情',
+    recap_share:'分享回顾', recap_empty_t:'日历还是空的', recap_empty_s:'先在首页选一个心情。选好之后，今天就会出现在这里。', recap_empty_cta:'选择心情',
+    share_recap_t:'我的心情回顾', share_recap_done:'回顾已经准备好，可以分享了', share_recap_hint:'发到限时动态，或发给朋友。记录得越多，日历越热闹。', share_recap_cap:'{name} 这个月记录了 {days} 天心情，最常见的是{mood}。',
     prof_t:'我的', prof_acc:'账号', prof_lang:'应用语言', prof_voice:'Cimo 声音', prof_sound:'音效',
     prof_sound_sub:'加入购物车时的点击音', prof_design:'Cimo 造型', prof_admin:'数据库面板', prof_data:'数据与备份',
     prof_export:'下载数据 (JSON)', prof_logout:'退出', prof_saved:'已保存',
@@ -336,7 +345,7 @@ const I18N = {
     share_more:'更多', share_hint:'点图标分享到动态，或保存图片。',
   },
   hi: {
-    tagline:'अपने मूड के हिसाब से खाएं', best_match:'सबसे सही', viral:'वायरल', item:'आइटम',
+    tagline:'अपने मूड के हिसाब से खाएं', best_match:'सबसे सही', viral:'वायरल', tag_fit:'आपके लिए', item:'आइटम',
     nav_home:'होम', nav_spin:'Cimo स्पिनर', nav_chat:'Cimo चैट', nav_cart:'ऑर्डर', nav_recap:'मूड रिकैप', nav_profile:'प्रोफ़ाइल',
     on_title:'पहले एक-दूसरे को जान लें!', on_sub:'मैं Cimo हूँ। आज आपका मन कैसा है, उसी हिसाब से खाना चुनूँगा।',
     on_name:'नाम', on_name_ph:'जैसे: आयशा', on_lang:'भाषा', on_go:'शुरू करें',
@@ -356,6 +365,8 @@ const I18N = {
     cart_total:'अनुमानित कुल भोजन', est:'अनुमानित', cart_plat:'आगे ऑर्डर करें', cart_go:'ऐप खोलें', cart_share:'मेरी पसंद शेयर करें',
     cart_note:'कीमतें प्रति भाग अनुमानित हैं। अंतिम कुल (डिलीवरी, सेवा शुल्क, प्रोमो) प्लेटफ़ॉर्म ऐप में तय होगा।',
     recap_t:'मूड रिकैप', recap_sub:'इस महीने की भावनाओं की यात्रा।', recap_day:'दर्ज दिन', recap_streak:'लगातार दिन', recap_top:'सबसे ज़्यादा मूड',
+    recap_share:'रिकैप शेयर करें', recap_empty_t:'कैलेंडर अभी खाली है', recap_empty_s:'होम पर पहला मूड चुनें। चुनते ही आज का दिन यहाँ दिख जाएगा।', recap_empty_cta:'मूड चुनें',
+    share_recap_t:'मेरा मूड रिकैप', share_recap_done:'आपका रिकैप शेयर करने के लिए तैयार है', share_recap_hint:'स्टोरी में लगाएँ या दोस्त को भेजें। जितना ज़्यादा लिखेंगे, कैलेंडर उतना ज़िंदा लगेगा।', share_recap_cap:'{name} इस महीने {days} दिन मूड दर्ज किए। सबसे ज़्यादा: {mood}।',
     prof_t:'प्रोफ़ाइल', prof_acc:'खाता', prof_lang:'ऐप भाषा', prof_voice:'Cimo की आवाज़', prof_sound:'साउंड इफ़ेक्ट',
     prof_sound_sub:'खाना जोड़ते समय क्लिक ध्वनि', prof_design:'Cimo डिज़ाइन', prof_admin:'डेटाबेस पैनल', prof_data:'डेटा और बैकअप',
     prof_export:'डेटा डाउनलोड (JSON)', prof_logout:'साइन आउट', prof_saved:'सहेजा गया',

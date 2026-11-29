@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1795927468836">
+<meta name="build" content="1795946342608">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -401,12 +401,18 @@ main{margin-left:var(--nav);min-height:100vh;padding:26px 32px 60px}
 .stats span{font-size:.7rem;color:var(--mu);font-weight:700}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px;max-width:560px;margin-left:auto;margin-right:auto}
 .cal .wd{text-align:center;font:700 .64rem Fredoka;color:var(--mu);padding-bottom:2px}
-.cd{aspect-ratio:1;border-radius:12px;background:var(--bg);display:grid;place-items:center;position:relative;
-  font-size:.6rem;font-weight:800;color:var(--mu);border:1px solid transparent;transition:.2s}
+.cd{aspect-ratio:1;border-radius:12px;background:var(--sf);display:grid;place-items:center;position:relative;
+  font-size:.6rem;font-weight:800;color:var(--mu);border:1px solid var(--ln);transition:.2s}
 .cd:hover{transform:scale(1.12);z-index:2}
 .cd.today{border-color:var(--pk2);box-shadow:0 0 0 2px color-mix(in srgb,var(--pk) 40%,transparent)}
 .cd span{position:absolute;top:2px;left:5px}
 .cd .mini{width:62%}
+/* a logged day gets a soft pink fill so the month reads as a heatmap at a glance */
+.cd.has{background:color-mix(in srgb,var(--pk) 55%,var(--sf));border-color:transparent}
+.calempty{text-align:center;padding:18px 12px 6px;color:var(--mu)}
+.calempty .ce-face{width:84px;margin:0 auto 2px;opacity:.95}
+.calempty b{display:block;font:700 .96rem Fredoka;color:var(--ink);margin-bottom:4px}
+.calempty p{font-size:.79rem;line-height:1.5;font-weight:600;max-width:290px;margin:0 auto 12px}
 .bars{margin-top:6px}
 .bar{display:flex;align-items:center;gap:9px;margin:7px 0;font:700 .76rem Fredoka}
 .bar .tr{flex:1;background:var(--bg);border-radius:99px;height:9px;overflow:hidden}
@@ -1765,7 +1771,10 @@ const MOODS = [
 const MOOD_ALIAS = { capek: 'sedih', kecewa: 'sedih' };
 const normMood = k => (MOODS.some(m => m.k === k) ? k : (MOOD_ALIAS[k] || 'bingung'));
 
-const CATS = ['Semua','Snack','Heavy Meal'];
+/* Home filter row. Snack / Heavy Meal were removed on purpose: Cimo recommends
+   by mood, and the extra chips only made the choice harder. Keep the array so
+   the renderer still works if a filter is ever added back. */
+const CATS = ['Semua'];
 
 /* mood + category translations: [label, sub, dish] */
 const MOODI18N = {
@@ -1828,7 +1837,7 @@ const LANGS = [
 
 const I18N = {
   id: {
-    tagline:'Makan sesuai moodmu', best_match:'Paling cocok', viral:'Viral', item:'item',
+    tagline:'Makan sesuai moodmu', best_match:'Paling cocok', viral:'Viral', tag_fit:'Cocok buatmu', item:'item',
     nav_home:'Beranda', nav_spin:'Cimo Spinner', nav_chat:'Cimo Live Chat', nav_cart:'Pesanan', nav_recap:'Recap Mood', nav_profile:'Profil',
     on_title:'Kenalan dulu, yuk!', on_sub:'Aku Cimo. Aku bantu pilihin makanan sesuai perasaanmu hari ini.',
     on_name:'Nama panggilan', on_name_ph:'Contoh: Aisyah', on_lang:'Bahasa', on_go:'Mulai sekarang',
@@ -1848,6 +1857,8 @@ const I18N = {
     cart_total:'Perkiraan total makanan', est:'Perkiraan', cart_plat:'Lanjut pesan lewat', cart_go:'Buka aplikasi', cart_share:'Bagikan pilihanku',
     cart_note:'Harga adalah perkiraan per porsi. Total akhir (ongkir, biaya layanan, promo) dihitung di aplikasi platform.',
     recap_t:'Recap Mood', recap_sub:'Perjalanan perasaanmu bulan ini.', recap_day:'Hari tercatat', recap_streak:'Hari beruntun', recap_top:'Mood terbanyak',
+    recap_share:'Bagikan recap', recap_empty_t:'Kalendermu masih kosong', recap_empty_s:'Pilih mood pertamamu di Beranda. Begitu kamu pilih, hari ini langsung muncul di sini.', recap_empty_cta:'Pilih mood',
+    share_recap_t:'Recap mood-ku', share_recap_done:'Recap kamu siap dibagikan', share_recap_hint:'Tempel di story atau kirim ke teman. Makin sering kamu catat, makin hidup kalendernya.', share_recap_cap:'{name} sudah mencatat {days} hari mood bulan ini. Mood terbanyak: {mood}.',
     prof_t:'Profil', prof_acc:'Akun', prof_lang:'Bahasa aplikasi', prof_voice:'Suara Cimo', prof_sound:'Efek suara',
     prof_sound_sub:'Bunyi klik saat menambah makanan', prof_design:'Desain Cimo', prof_admin:'Panel database', prof_data:'Data & cadangan',
     prof_export:'Unduh data (JSON)', prof_logout:'Keluar', prof_saved:'Tersimpan',
@@ -1914,7 +1925,7 @@ const I18N = {
     share_more:'Lainnya', share_hint:'Ketuk ikon untuk bagikan ke story atau simpan gambarnya.',
   },
   en: {
-    tagline:'Eat according to your mood', best_match:'Best match', viral:'Viral', item:'item',
+    tagline:'Eat according to your mood', best_match:'Best match', viral:'Viral', tag_fit:'Fits you', item:'item',
     nav_home:'Home', nav_spin:'Cimo Spinner', nav_chat:'Cimo Live Chat', nav_cart:'Order', nav_recap:'Mood Recap', nav_profile:'Profile',
     on_title:'Let us get to know each other!', on_sub:'I am Cimo. I will pick food that fits how you feel today.',
     on_name:'Nickname', on_name_ph:'e.g. Aisyah', on_lang:'Language', on_go:'Start now',
@@ -1934,6 +1945,8 @@ const I18N = {
     cart_total:'Estimated total food', est:'Estimate', cart_plat:'Continue on', cart_go:'Open app', cart_share:'Share my picks',
     cart_note:'Prices are per-portion estimates. Final total (delivery, service fee, promo) is calculated in the platform app.',
     recap_t:'Mood Recap', recap_sub:'Your feeling journey this month.', recap_day:'Days logged', recap_streak:'Day streak', recap_top:'Top mood',
+    recap_share:'Share recap', recap_empty_t:'Your calendar is still empty', recap_empty_s:'Pick your first mood on Home. As soon as you do, today shows up right here.', recap_empty_cta:'Pick a mood',
+    share_recap_t:'My mood recap', share_recap_done:'Your recap is ready to share', share_recap_hint:'Drop it in a story or send it to a friend. The more you log, the more alive the calendar gets.', share_recap_cap:'{name} logged {days} mood days this month. Top mood: {mood}.',
     prof_t:'Profile', prof_acc:'Account', prof_lang:'App language', prof_voice:'Cimo voice', prof_sound:'Sound effects',
     prof_sound_sub:'Click sound when adding food', prof_design:'Cimo design', prof_admin:'Database panel', prof_data:'Data & backup',
     prof_export:'Download data (JSON)', prof_logout:'Sign out', prof_saved:'Saved',
@@ -1997,7 +2010,7 @@ const I18N = {
     share_more:'More', share_hint:'Tap an icon to share to your story or save the image.',
   },
   zh: {
-    tagline:'按心情吃饭', best_match:'最合适', viral:'爆款', item:'件',
+    tagline:'按心情吃饭', best_match:'最合适', viral:'爆款', tag_fit:'适合你', item:'件',
     nav_home:'首页', nav_spin:'Cimo 转盘', nav_chat:'Cimo 聊天', nav_cart:'订单', nav_recap:'心情回顾', nav_profile:'我的',
     on_title:'先认识一下吧！', on_sub:'我是 Cimo。我会根据你今天的心情帮你选食物。',
     on_name:'昵称', on_name_ph:'例如：小雅', on_lang:'语言', on_go:'开始使用',
@@ -2017,6 +2030,8 @@ const I18N = {
     cart_total:'预估餐费总计', est:'预估', cart_plat:'继续在以下平台下单', cart_go:'打开应用', cart_share:'分享我的选择',
     cart_note:'价格为每份预估价。最终总价（配送费、服务费、优惠）以平台应用为准。',
     recap_t:'心情回顾', recap_sub:'这个月的心情轨迹。', recap_day:'记录天数', recap_streak:'连续天数', recap_top:'最常见心情',
+    recap_share:'分享回顾', recap_empty_t:'日历还是空的', recap_empty_s:'先在首页选一个心情。选好之后，今天就会出现在这里。', recap_empty_cta:'选择心情',
+    share_recap_t:'我的心情回顾', share_recap_done:'回顾已经准备好，可以分享了', share_recap_hint:'发到限时动态，或发给朋友。记录得越多，日历越热闹。', share_recap_cap:'{name} 这个月记录了 {days} 天心情，最常见的是{mood}。',
     prof_t:'我的', prof_acc:'账号', prof_lang:'应用语言', prof_voice:'Cimo 声音', prof_sound:'音效',
     prof_sound_sub:'加入购物车时的点击音', prof_design:'Cimo 造型', prof_admin:'数据库面板', prof_data:'数据与备份',
     prof_export:'下载数据 (JSON)', prof_logout:'退出', prof_saved:'已保存',
@@ -2080,7 +2095,7 @@ const I18N = {
     share_more:'更多', share_hint:'点图标分享到动态，或保存图片。',
   },
   hi: {
-    tagline:'अपने मूड के हिसाब से खाएं', best_match:'सबसे सही', viral:'वायरल', item:'आइटम',
+    tagline:'अपने मूड के हिसाब से खाएं', best_match:'सबसे सही', viral:'वायरल', tag_fit:'आपके लिए', item:'आइटम',
     nav_home:'होम', nav_spin:'Cimo स्पिनर', nav_chat:'Cimo चैट', nav_cart:'ऑर्डर', nav_recap:'मूड रिकैप', nav_profile:'प्रोफ़ाइल',
     on_title:'पहले एक-दूसरे को जान लें!', on_sub:'मैं Cimo हूँ। आज आपका मन कैसा है, उसी हिसाब से खाना चुनूँगा।',
     on_name:'नाम', on_name_ph:'जैसे: आयशा', on_lang:'भाषा', on_go:'शुरू करें',
@@ -2100,6 +2115,8 @@ const I18N = {
     cart_total:'अनुमानित कुल भोजन', est:'अनुमानित', cart_plat:'आगे ऑर्डर करें', cart_go:'ऐप खोलें', cart_share:'मेरी पसंद शेयर करें',
     cart_note:'कीमतें प्रति भाग अनुमानित हैं। अंतिम कुल (डिलीवरी, सेवा शुल्क, प्रोमो) प्लेटफ़ॉर्म ऐप में तय होगा।',
     recap_t:'मूड रिकैप', recap_sub:'इस महीने की भावनाओं की यात्रा।', recap_day:'दर्ज दिन', recap_streak:'लगातार दिन', recap_top:'सबसे ज़्यादा मूड',
+    recap_share:'रिकैप शेयर करें', recap_empty_t:'कैलेंडर अभी खाली है', recap_empty_s:'होम पर पहला मूड चुनें। चुनते ही आज का दिन यहाँ दिख जाएगा।', recap_empty_cta:'मूड चुनें',
+    share_recap_t:'मेरा मूड रिकैप', share_recap_done:'आपका रिकैप शेयर करने के लिए तैयार है', share_recap_hint:'स्टोरी में लगाएँ या दोस्त को भेजें। जितना ज़्यादा लिखेंगे, कैलेंडर उतना ज़िंदा लगेगा।', share_recap_cap:'{name} इस महीने {days} दिन मूड दर्ज किए। सबसे ज़्यादा: {mood}।',
     prof_t:'प्रोफ़ाइल', prof_acc:'खाता', prof_lang:'ऐप भाषा', prof_voice:'Cimo की आवाज़', prof_sound:'साउंड इफ़ेक्ट',
     prof_sound_sub:'खाना जोड़ते समय क्लिक ध्वनि', prof_design:'Cimo डिज़ाइन', prof_admin:'डेटाबेस पैनल', prof_data:'डेटा और बैकअप',
     prof_export:'डेटा डाउनलोड (JSON)', prof_logout:'साइन आउट', prof_saved:'सहेजा गया',
@@ -2872,6 +2889,7 @@ const FIXED_TEXT = {
     saved: 'Sudah tersimpan, ya.',
     home: 'Hai, aku Cimo! Yuk, cek rekomendasi makanan buat kamu.',
     intro: 'Hai, aku Cimo! Lagi mood apa hari ini?',
+    langok: 'Siap, sekarang aku pakai bahasa Indonesia.',
   },
   en: {
     greet: 'Hi, I am Cimo! What mood are you in today?',
@@ -2880,6 +2898,7 @@ const FIXED_TEXT = {
     saved: 'Saved.',
     home: 'Hi, I am Cimo! Let us find food that fits you.',
     intro: 'Hi, I am Cimo! What mood are you in today?',
+    langok: 'Okay, I will speak English from now on.',
   },
   zh: {
     greet: '嗨，我是 Cimo！今天心情怎么样？',
@@ -2888,6 +2907,7 @@ const FIXED_TEXT = {
     saved: '已经保存了。',
     home: '嗨，我是 Cimo！来看看给你推荐的美食。',
     intro: '嗨，我是 Cimo！今天心情怎么样？',
+    langok: '好的，我现在开始说中文。',
   },
   hi: {
     greet: 'नमस्ते, मैं Cimo हूँ! आज मन कैसा है?',
@@ -2896,6 +2916,7 @@ const FIXED_TEXT = {
     saved: 'सेव हो गया।',
     home: 'नमस्ते, मैं Cimo हूँ! आपके लिए खाना देखते हैं।',
     intro: 'नमस्ते, मैं Cimo हूँ! आज मन कैसा है?',
+    langok: 'ठीक है, अब मैं हिंदी में बोलूँगा।',
   },
 };
 
@@ -3091,12 +3112,24 @@ const Voice = (() => {
     PACKS.set(want, entry);
     if (!canFetch()) { entry.done = Promise.resolve(entry); return entry.done; }
     const root = packRoot(want);
-    const get = file => fetch(assetUrl(root + file), { cache: 'no-cache' })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const bust = u => u + (u.indexOf('?') > -1 ? '&' : '?') + 'r=' + Date.now();
+    const once = (file, retry) => {
+      const u = assetUrl(root + file);
+      return fetch(retry ? bust(u) : u, { cache: 'no-cache' })
+        .then(r => (r.ok ? r.json() : null)).catch(() => null);
+    };
+    /* one retry with a cache-buster: right after a deploy the CDN can still
+       answer 404 for a few seconds, and a single miss used to leave Cimo
+       silent for the rest of the session */
+    const get = file => once(file, false)
+      .then(j => (j ? j : new Promise(r => setTimeout(r, 700)).then(() => once(file, true))));
     entry.done = Promise.all([get('manifest.json'), get('lines.json')])
       .then(([m, l]) => {
         if (m && typeof m === 'object') entry.pack = m;
         if (l && l.moods) entry.lines = l;
+        /* never cache a half-loaded pack: drop the entry so the next spoken
+           line tries again instead of inheriting an empty pack */
+        if (!entry.pack || !entry.lines) PACKS.delete(want);
         return entry;
       });
     return entry.done;
@@ -4520,9 +4553,10 @@ function viewHome() {
     <span class="dist">${recList().length} rekomendasi</span>
   </div>
 
+  ${CATS.length > 1 ? `
   <div class="chips" id="cats">
     ${CATS.map(c => `<button class="chip ${c === App.cat ? 'on' : ''}" data-cat="${c}">${cL(c)}</button>`).join('')}
-  </div>
+  </div>` : ''}
 
   <div class="recs" id="recs"></div>
 
@@ -4536,6 +4570,9 @@ function viewHome() {
 }
 
 function recList() {
+  /* the category chips are gone — anything still stored from an older session
+     must not narrow the list down to a category the user can no longer change */
+  if (CATS.indexOf(App.cat) < 0) App.cat = 'Semua';
   let list = MENU.filter(m => m.moods.indexOf(App.mood) > -1);
   if (App.cat !== 'Semua') list = list.filter(m => m.cat === App.cat);
   if (!list.length) list = MENU.filter(m => m.moods.indexOf(App.mood) > -1).slice(0, 3);
@@ -4555,7 +4592,7 @@ function renderRecs() {
   ];
   box.innerHTML = list.map((m, i) => {
     const q = App.cart[m.id] || 0;
-    const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : cL(m.cat));
+    const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : t('tag_fit'));
     const pal = PAL[i % PAL.length];
     const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return `<article class="pickcard fcard" style="--cb:${pal.bg};--ci:${pal.ink}">
@@ -4930,48 +4967,58 @@ function openPlatform(k) {
 /* ---------- recap ---------- */
 function iso(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
 function moodMap() {
-  const map = {}, now = new Date();
+  /* Only what the user actually chose is recorded. A new account starts with a
+     completely empty calendar — no demo days, no auto-logged "today" — so the
+     first mood they pick is the first square that appears. */
+  const map = {};
   if (App.user) DB.moodsOf(App.user.id).forEach(x => { map[x.d] = x.m; });
-  // gentle demo data for earlier days so the calendar never looks empty
-  const keys = MOODS.map(m => m.k);
-  for (let d = 1; d < now.getDate(); d++) {
-    const k = iso(now.getFullYear(), now.getMonth(), d);
-    if (!map[k]) { const h = (d * 7 + 3) % 11; if (h < 7) map[k] = keys[(d * 5 + h) % keys.length]; }
-  }
-  if (!map[iso(now.getFullYear(), now.getMonth(), now.getDate())]) map[iso(now.getFullYear(), now.getMonth(), now.getDate())] = App.mood;
   return map;
 }
 function viewRecap() {
   return `<div class="pagetitle"><div><h1>${t('recap_t')}</h1><p>${t('recap_sub')}</p></div>
-    <button class="btn sm ghost" id="recapShare">${icon('share')} ${t('cart_share')}</button></div>
+    <button class="btn sm ghost" id="recapShare">${icon('share')} ${t('recap_share')}</button></div>
   <div class="card"><div class="stats">
     <div><b id="s1">0</b><span>${t('recap_day')}</span></div>
     <div><b id="s2">0</b><span>${t('recap_streak')}</span></div>
     <div><div id="s3" style="width:44px;height:44px;margin:0 auto"></div><span>${t('recap_top')}</span></div>
   </div></div>
-  <div class="card" style="margin-top:12px"><b id="calTitle" style="font-size:1rem"></b><div class="cal" id="cal"></div></div>
-  <div class="card" style="margin-top:12px"><b style="font-size:.95rem">${t('recap_t')}</b><div class="bars" id="bars"></div></div>`;
+  <div class="card" style="margin-top:12px"><b id="calTitle" style="font-size:1rem"></b><div class="cal" id="cal"></div><div id="calEmpty"></div></div>
+  <div class="card" id="barsCard" style="margin-top:12px"><b style="font-size:.95rem">${t('recap_t')}</b><div class="bars" id="bars"></div></div>`;
 }
 function renderRecap() {
   const map = moodMap(), now = new Date(), y = now.getFullYear(), mo = now.getMonth();
   const dim = new Date(y, mo + 1, 0).getDate(), off = (new Date(y, mo, 1).getDay() + 6) % 7;
   const keys = Object.keys(map);
+  const empty = keys.length === 0;
   $('#s1').textContent = keys.length;
   let streak = 0, cur = new Date();
   while (map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
   $('#s2').textContent = streak;
   const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-  $('#s3').innerHTML = top ? cimo(top[0], 40) : '';
+  $('#s3').innerHTML = top ? cimo(top[0], 40) : `<span style="display:grid;place-items:center;height:44px;color:var(--mu);font:700 1.2rem Fredoka">—</span>`;
   const BLN = MONTHS_I18N[App.lang] || MONTHS_I18N.id;
   const WD = WD_I18N[App.lang] || WD_I18N.id;
   $('#calTitle').textContent = `${BLN[mo]} ${y}`;
   let h = WD.map(d => `<div class="wd">${d}</div>`).join('') + '<div></div>'.repeat(off);
   for (let d = 1; d <= dim; d++) {
     const k = map[iso(y, mo, d)], today = d === now.getDate();
-    h += `<div class="cd ${today ? 'today' : ''}" title="${k ? esc(mLabel(k)) : '—'}"><span>${d}</span>${k ? `<div class="mini">${cimo(k, 30)}</div>` : ''}</div>`;
+    h += `<div class="cd ${today ? 'today' : ''} ${k ? 'has' : ''}" title="${k ? esc(mLabel(k)) : '—'}"><span>${d}</span>${k ? `<div class="mini">${cimo(k, 30)}</div>` : ''}</div>`;
   }
   $('#cal').innerHTML = h;
+  const ce = $('#calEmpty');
+  if (ce) {
+    ce.innerHTML = empty ? `<div class="calempty">
+      <div class="ce-face">${cimo('def', 84, false, App.costum)}</div>
+      <b>${t('recap_empty_t')}</b>
+      <p>${t('recap_empty_s')}</p>
+      <button class="btn sm plum" data-go="home">${t('recap_empty_cta')}</button>
+    </div>` : '';
+  }
+  /* an all-zero bar chart is noise on an empty month — hide the whole card
+     until there is at least one mood to compare */
+  const bc = $('#barsCard');
+  if (bc) bc.style.display = empty ? 'none' : '';
   const mx = Math.max(1, ...Object.values(cnt));
   $('#bars').innerHTML = MOODS.map(m => {
     const v = cnt[m.k] || 0;
@@ -5330,6 +5377,159 @@ async function buildShareCard() {
   return { blob, dataUrl };
 }
 
+/* ---------- recap share card (4:5 — feed & story friendly) ----------
+   The calendar is the whole point of a recap, so the card is the calendar:
+   every logged day keeps its mood face, and the stats sit right under it. */
+async function buildRecapCard() {
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+  const map = moodMap();
+  const dim = new Date(y, mo + 1, 0).getDate();
+  const off = (new Date(y, mo, 1).getDay() + 6) % 7;
+  const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const days = Object.keys(map).length;
+  let streak = 0, cur = new Date();
+  while (map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
+
+  /* backdrop: same pink→peach wash as the app */
+  const bg = x.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#ffe6f0'); bg.addColorStop(.55, '#fff0f4'); bg.addColorStop(1, '#fff4e8');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.55)';
+  for (let i = 18; i < W; i += 34) for (let j = 18; j < H; j += 34) { x.beginPath(); x.arc(i, j, 2, 0, 7); x.fill(); }
+
+  /* panel */
+  const P = 44;
+  x.save();
+  x.shadowColor = 'rgba(122,42,85,.18)'; x.shadowBlur = 40; x.shadowOffsetY = 14;
+  roundRect(x, P, P, W - P * 2, H - P * 2, 54);
+  x.fillStyle = 'rgba(255,255,255,.84)'; x.fill();
+  x.restore();
+  x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3;
+  roundRect(x, P, P, W - P * 2, H - P * 2, 54); x.stroke();
+
+  const cx = W / 2;
+  x.textAlign = 'center';
+
+  /* brand */
+  try {
+    const logo = await loadImgSafe('cravemood-share-logo.png');
+    const lw = 208, lh = Math.round(lw * logo.height / logo.width);
+    x.drawImage(logo, cx - lw / 2, P + 26, lw, lh);
+  } catch (e) {
+    x.fillStyle = '#3a2142'; x.font = '700 44px Fredoka, Nunito, sans-serif';
+    x.fillText('CraveMood', cx, P + 92);
+  }
+
+  /* month + line */
+  const BLN = MONTHS_I18N[App.lang] || MONTHS_I18N.id;
+  x.fillStyle = '#3a2142';
+  x.font = '700 60px Fredoka, Nunito, sans-serif';
+  x.fillText(`${BLN[mo]} ${y}`, cx, P + 234);
+  x.fillStyle = 'rgba(58,33,66,.48)';
+  x.font = '700 25px Nunito, sans-serif';
+  x.fillText(t('recap_sub'), cx, P + 274);
+
+  /* calendar */
+  const gx = 150, gap = 10, gy = P + 318;
+  const cell = Math.min((W - gx * 2 - gap * 6) / 7, 92);
+  const gridW = cell * 7 + gap * 6;
+  const sx0 = (W - gridW) / 2;
+  const WD = WD_I18N[App.lang] || WD_I18N.id;
+  x.font = '700 19px Fredoka, Nunito, sans-serif';
+  x.fillStyle = 'rgba(58,33,66,.42)';
+  WD.forEach((d, i) => x.fillText(d, sx0 + cell / 2 + i * (cell + gap), gy));
+
+  /* faces are loaded once, then reused for every logged day */
+  const faces = {};
+  await Promise.all(MOODS.map(async m => {
+    try { faces[m.k] = await loadImg(svgDataUrl(m.face, 120)); } catch (e) {}
+  }));
+
+  const rows = Math.ceil((dim + off) / 7);
+  /* centre the grid in the space between the weekday row and the stats */
+  const gridH = rows * (cell + gap) - gap;
+  const top0 = gy + 24 + Math.max(0, (1056 - 24 - (gy + 24) - gridH) / 2);
+  for (let d = 1; d <= dim; d++) {
+    const idx = off + d - 1, col = idx % 7, row = Math.floor(idx / 7);
+    const bx = sx0 + col * (cell + gap), by = top0 + row * (cell + gap);
+    const k = map[iso(y, mo, d)], today = d === now.getDate();
+    roundRect(x, bx, by, cell, cell, 16);
+    /* empty days stay quiet — the month should read as the moods that are
+       there, not as a wall of boxes, but the grid still has to be legible */
+    x.fillStyle = k ? 'rgba(255,182,208,.66)' : 'rgba(255,255,255,.72)';
+    x.fill();
+    if (today) {
+      x.strokeStyle = '#ff5f98'; x.lineWidth = 3;
+      roundRect(x, bx, by, cell, cell, 16); x.stroke();
+    }
+    x.fillStyle = k ? 'rgba(58,33,66,.52)' : 'rgba(58,33,66,.22)';
+    x.font = '700 16px Nunito, sans-serif'; x.textAlign = 'left';
+    x.fillText(String(d), bx + 8, by + 20);
+    x.textAlign = 'center';
+    if (k && faces[k]) {
+      const fw = cell * .6, fh = fw * 185 / 200;
+      x.drawImage(faces[k], bx + (cell - fw) / 2, by + cell * .34, fw, fh);
+    }
+  }
+
+  /* stats strip — fixed anchor so 5- and 6-row months both look right */
+  const sy = 1056, sw = (W - sx0 * 2 - 24) / 3, sh = 122;
+  [{ n: days, l: t('recap_day') }, { n: streak, l: t('recap_streak') }].forEach((s, i) => {
+    const bx = sx0 + i * (sw + 12);
+    roundRect(x, bx, sy, sw, sh, 28);
+    x.fillStyle = 'rgba(255,240,246,.96)'; x.fill();
+    x.fillStyle = '#ff5f98'; x.font = '700 52px Fredoka, Nunito, sans-serif';
+    x.fillText(String(s.n), bx + sw / 2, sy + 64);
+    x.fillStyle = 'rgba(58,33,66,.52)'; x.font = '700 19px Nunito, sans-serif';
+    x.fillText(s.l, bx + sw / 2, sy + 100);
+  });
+  const bx3 = sx0 + 2 * (sw + 12);
+  roundRect(x, bx3, sy, sw, sh, 28);
+  x.fillStyle = 'rgba(255,240,246,.96)'; x.fill();
+  if (top && faces[top[0]]) {
+    const fw = 58, fh = fw * 185 / 200;
+    x.drawImage(faces[top[0]], bx3 + sw / 2 - fw / 2, sy + 10, fw, fh);
+  }
+  x.fillStyle = 'rgba(58,33,66,.52)'; x.font = '700 19px Nunito, sans-serif';
+  x.fillText(t('recap_top'), bx3 + sw / 2, sy + 100);
+
+  /* footer */
+  x.fillStyle = 'rgba(58,33,66,.4)';
+  x.font = '700 23px Nunito, sans-serif';
+  x.fillText('cravemood.my.id', cx, H - P - 38);
+
+  const dataUrl = cv.toDataURL('image/jpeg', 0.92);
+  const blob = await canvasToBlob(cv);
+  return { blob, dataUrl };
+}
+
+/* caption for the recap card — the numbers are the message */
+function recapCaption() {
+  const map = moodMap();
+  const days = Object.keys(map).length;
+  const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const moodObj = top ? (MOODS.find(m => m.k === top[0]) || MOODS[0]) : MOODS[0];
+  const who = (App.user && App.user.name)
+    || (App.lang === 'en' ? 'I' : App.lang === 'zh' ? '我' : App.lang === 'hi' ? 'मैंने' : 'Aku');
+  const tail = {
+    id: 'Lagi mood apa hari ini? Cobain CraveMood 🍡',
+    en: 'What is your mood today? Try CraveMood 🍡',
+    zh: '你今天心情怎么样？来试试 CraveMood 🍡',
+    hi: 'आज आपका मूड कैसा है? CraveMood आज़माएं 🍡',
+  };
+  return t('share_recap_cap')
+    .replace('{name}', who)
+    .replace('{days}', String(days))
+    .replace('{mood}', mL(moodObj))
+    + '\n\n' + (tail[App.lang] || tail.id) + '\n#CraveMood #MoodRecap';
+}
+
 /* toBlob can silently never fire (or OOM on huge PNGs) — fall back to the data URL bytes */
 function canvasToBlob(cv) {
   return new Promise(resolve => {
@@ -5600,10 +5800,20 @@ async function saveQrisImage() {
   }
 }
 
-async function openShare() {
+async function openShare(kind) {
+  const recap = kind === 'recap';
+  /* a recap with no logged days would be a blank white card — nudge the user
+     to pick a mood first instead of handing them something nobody wants to see */
+  if (recap && !Object.keys(moodMap()).length) {
+    toast(t('recap_empty_t'));
+    go('home');
+    return;
+  }
   let items = Object.keys(App.cart).map(id => (MENU.find(m => m.id === id) || {}).name).filter(Boolean);
   if (!items.length) items = MENU.filter(m => m.moods.indexOf(App.mood) > -1).slice(0, 3).map(m => m.name);
   const modal = $('#shareModal');
+  const head = modal.querySelector('.mhead h3');
+  if (head) head.textContent = recap ? t('share_recap_t') : t('modal_share');
   modal.classList.add('on');
   $('#shareBody').innerHTML = `<div class="empty"><p>${t('share_preparing')}</p></div>`;
   // fonts can hang when the network is slow — never block the card on them
@@ -5611,7 +5821,7 @@ async function openShare() {
   let card;
   try {
     card = await Promise.race([
-      buildShareCard(),
+      recap ? buildRecapCard() : buildShareCard(),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000)),
     ]);
   } catch (e) {
@@ -5619,7 +5829,7 @@ async function openShare() {
     $('#shareBody').innerHTML = `<div class="empty"><div class="big">${cimo('bingung', 90)}</div>
       <p>${t('share_failed')}</p>
       <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`;
-    const rb = $('#retryShare'); if (rb) rb.onclick = openShare;
+    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind);
     return;
   }
   const blob = card && card.blob;
@@ -5627,15 +5837,17 @@ async function openShare() {
   if (!blob) {
     $('#shareBody').innerHTML = `<div class="empty"><p>${t('share_empty')}</p>
       <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`;
-    const rb = $('#retryShare'); if (rb) rb.onclick = openShare;
+    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind);
     return;
   }
   // data URL for the preview: blob URLs can fail to decode large images on low-memory devices
   const url = card.dataUrl;
-  const caption = shareCaption(items);
+  const caption = recap ? recapCaption() : shareCaption(items);
   const nm = (App.user && App.user.name) || (App.lang === 'en' ? 'you' : App.lang === 'zh' ? '你' : App.lang === 'hi' ? 'तुम' : 'kamu');
+  const headline = recap ? t('share_recap_done') : t('share_done').replace('{name}', nm);
+  const hint = recap ? t('share_recap_hint') : t('share_hint');
   $('#shareBody').innerHTML = `
-    <div class="sharehero"><h3>${esc(t('share_done').replace('{name}', nm))}</h3></div>
+    <div class="sharehero"><h3>${esc(headline)}</h3></div>
     <img class="sharepreview" src="${url}" alt="CraveMood card">
     <div class="sharebtns">
       <button class="sharebtn ig" data-soc="ig" aria-label="Instagram"><svg viewBox="0 0 24 24">${SOC.ig[1]}</svg></button>
@@ -5644,7 +5856,7 @@ async function openShare() {
       <button class="sharebtn more" id="nativeShare" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="#fff" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="#fff" stroke="none"/></svg></button>
     </div>
     <div class="sharelabels"><span>Instagram</span><span>WhatsApp</span><span>${t('share_dl')}</span><span>${t('share_more')}</span></div>
-    <p class="sharetip">${t('share_hint')}</p>`;
+    <p class="sharetip">${hint}</p>`;
 
   const shareUrl = appLink();
   $('#nativeShare').onclick = async () => {
@@ -6334,7 +6546,8 @@ function bindGlobal() {
     if (hit('#shuffleBtn')) { openSpinPop(); return; }
     if (hit('#spinBtn')) { doSpin(); return; }
     if (hit('#spinAgain')) { doSpin(); return; }
-    if (hit('#openShare') || hit('#recapShare')) { openShare(); return; }
+    if (hit('#openShare')) { openShare(); return; }
+    if (hit('#recapShare')) { openShare('recap'); return; }
     if (hit('#testVoice')) { Voice.preview(); return; }
     if (hit('#startVip')) { openVipModal(); return; }
     if (hit('#logoutBtn')) { DB.setSetting('session', null); location.reload(); return; }
@@ -6421,6 +6634,9 @@ function setLang(l) {
   renderNav(); render();
   SFX.play('pop');
   toast(I18N[l].tagline);
+  /* say it out loud, in the new language: the fastest way to hear that Cimo
+     really switched, instead of wondering whether she did */
+  if (App.settings.speak) { try { Voice.speakFixed('langok'); } catch (e) {} }
 }
 
 /* ---------- boot ---------- */
@@ -6558,8 +6774,8 @@ function boot2() {
   }
   updateCartBar();
   if (App.user) DB.touch(App.user.id).catch(() => {});
-  // seed a mood for today so the recap is alive
-  if (App.user) DB.addMood(App.user.id, App.mood).catch(() => {});
+  /* no mood is logged on boot: the recap calendar must stay empty until the
+     user actually taps a mood (see the mood pick handler) */
   if (PLAT.mobile && !PLAT.standalone) setTimeout(maybeShowBanner, 5200);
 }
 

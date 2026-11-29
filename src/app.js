@@ -385,9 +385,10 @@ function viewHome() {
     <span class="dist">${recList().length} rekomendasi</span>
   </div>
 
+  ${CATS.length > 1 ? `
   <div class="chips" id="cats">
     ${CATS.map(c => `<button class="chip ${c === App.cat ? 'on' : ''}" data-cat="${c}">${cL(c)}</button>`).join('')}
-  </div>
+  </div>` : ''}
 
   <div class="recs" id="recs"></div>
 
@@ -401,6 +402,9 @@ function viewHome() {
 }
 
 function recList() {
+  /* the category chips are gone — anything still stored from an older session
+     must not narrow the list down to a category the user can no longer change */
+  if (CATS.indexOf(App.cat) < 0) App.cat = 'Semua';
   let list = MENU.filter(m => m.moods.indexOf(App.mood) > -1);
   if (App.cat !== 'Semua') list = list.filter(m => m.cat === App.cat);
   if (!list.length) list = MENU.filter(m => m.moods.indexOf(App.mood) > -1).slice(0, 3);
@@ -420,7 +424,7 @@ function renderRecs() {
   ];
   box.innerHTML = list.map((m, i) => {
     const q = App.cart[m.id] || 0;
-    const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : cL(m.cat));
+    const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : t('tag_fit'));
     const pal = PAL[i % PAL.length];
     const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return `<article class="pickcard fcard" style="--cb:${pal.bg};--ci:${pal.ink}">
@@ -795,48 +799,58 @@ function openPlatform(k) {
 /* ---------- recap ---------- */
 function iso(y, m, d) { return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
 function moodMap() {
-  const map = {}, now = new Date();
+  /* Only what the user actually chose is recorded. A new account starts with a
+     completely empty calendar — no demo days, no auto-logged "today" — so the
+     first mood they pick is the first square that appears. */
+  const map = {};
   if (App.user) DB.moodsOf(App.user.id).forEach(x => { map[x.d] = x.m; });
-  // gentle demo data for earlier days so the calendar never looks empty
-  const keys = MOODS.map(m => m.k);
-  for (let d = 1; d < now.getDate(); d++) {
-    const k = iso(now.getFullYear(), now.getMonth(), d);
-    if (!map[k]) { const h = (d * 7 + 3) % 11; if (h < 7) map[k] = keys[(d * 5 + h) % keys.length]; }
-  }
-  if (!map[iso(now.getFullYear(), now.getMonth(), now.getDate())]) map[iso(now.getFullYear(), now.getMonth(), now.getDate())] = App.mood;
   return map;
 }
 function viewRecap() {
   return `<div class="pagetitle"><div><h1>${t('recap_t')}</h1><p>${t('recap_sub')}</p></div>
-    <button class="btn sm ghost" id="recapShare">${icon('share')} ${t('cart_share')}</button></div>
+    <button class="btn sm ghost" id="recapShare">${icon('share')} ${t('recap_share')}</button></div>
   <div class="card"><div class="stats">
     <div><b id="s1">0</b><span>${t('recap_day')}</span></div>
     <div><b id="s2">0</b><span>${t('recap_streak')}</span></div>
     <div><div id="s3" style="width:44px;height:44px;margin:0 auto"></div><span>${t('recap_top')}</span></div>
   </div></div>
-  <div class="card" style="margin-top:12px"><b id="calTitle" style="font-size:1rem"></b><div class="cal" id="cal"></div></div>
-  <div class="card" style="margin-top:12px"><b style="font-size:.95rem">${t('recap_t')}</b><div class="bars" id="bars"></div></div>`;
+  <div class="card" style="margin-top:12px"><b id="calTitle" style="font-size:1rem"></b><div class="cal" id="cal"></div><div id="calEmpty"></div></div>
+  <div class="card" id="barsCard" style="margin-top:12px"><b style="font-size:.95rem">${t('recap_t')}</b><div class="bars" id="bars"></div></div>`;
 }
 function renderRecap() {
   const map = moodMap(), now = new Date(), y = now.getFullYear(), mo = now.getMonth();
   const dim = new Date(y, mo + 1, 0).getDate(), off = (new Date(y, mo, 1).getDay() + 6) % 7;
   const keys = Object.keys(map);
+  const empty = keys.length === 0;
   $('#s1').textContent = keys.length;
   let streak = 0, cur = new Date();
   while (map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
   $('#s2').textContent = streak;
   const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-  $('#s3').innerHTML = top ? cimo(top[0], 40) : '';
+  $('#s3').innerHTML = top ? cimo(top[0], 40) : `<span style="display:grid;place-items:center;height:44px;color:var(--mu);font:700 1.2rem Fredoka">—</span>`;
   const BLN = MONTHS_I18N[App.lang] || MONTHS_I18N.id;
   const WD = WD_I18N[App.lang] || WD_I18N.id;
   $('#calTitle').textContent = `${BLN[mo]} ${y}`;
   let h = WD.map(d => `<div class="wd">${d}</div>`).join('') + '<div></div>'.repeat(off);
   for (let d = 1; d <= dim; d++) {
     const k = map[iso(y, mo, d)], today = d === now.getDate();
-    h += `<div class="cd ${today ? 'today' : ''}" title="${k ? esc(mLabel(k)) : '—'}"><span>${d}</span>${k ? `<div class="mini">${cimo(k, 30)}</div>` : ''}</div>`;
+    h += `<div class="cd ${today ? 'today' : ''} ${k ? 'has' : ''}" title="${k ? esc(mLabel(k)) : '—'}"><span>${d}</span>${k ? `<div class="mini">${cimo(k, 30)}</div>` : ''}</div>`;
   }
   $('#cal').innerHTML = h;
+  const ce = $('#calEmpty');
+  if (ce) {
+    ce.innerHTML = empty ? `<div class="calempty">
+      <div class="ce-face">${cimo('def', 84, false, App.costum)}</div>
+      <b>${t('recap_empty_t')}</b>
+      <p>${t('recap_empty_s')}</p>
+      <button class="btn sm plum" data-go="home">${t('recap_empty_cta')}</button>
+    </div>` : '';
+  }
+  /* an all-zero bar chart is noise on an empty month — hide the whole card
+     until there is at least one mood to compare */
+  const bc = $('#barsCard');
+  if (bc) bc.style.display = empty ? 'none' : '';
   const mx = Math.max(1, ...Object.values(cnt));
   $('#bars').innerHTML = MOODS.map(m => {
     const v = cnt[m.k] || 0;
@@ -1195,6 +1209,159 @@ async function buildShareCard() {
   return { blob, dataUrl };
 }
 
+/* ---------- recap share card (4:5 — feed & story friendly) ----------
+   The calendar is the whole point of a recap, so the card is the calendar:
+   every logged day keeps its mood face, and the stats sit right under it. */
+async function buildRecapCard() {
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+  const map = moodMap();
+  const dim = new Date(y, mo + 1, 0).getDate();
+  const off = (new Date(y, mo, 1).getDay() + 6) % 7;
+  const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const days = Object.keys(map).length;
+  let streak = 0, cur = new Date();
+  while (map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
+
+  /* backdrop: same pink→peach wash as the app */
+  const bg = x.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#ffe6f0'); bg.addColorStop(.55, '#fff0f4'); bg.addColorStop(1, '#fff4e8');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.55)';
+  for (let i = 18; i < W; i += 34) for (let j = 18; j < H; j += 34) { x.beginPath(); x.arc(i, j, 2, 0, 7); x.fill(); }
+
+  /* panel */
+  const P = 44;
+  x.save();
+  x.shadowColor = 'rgba(122,42,85,.18)'; x.shadowBlur = 40; x.shadowOffsetY = 14;
+  roundRect(x, P, P, W - P * 2, H - P * 2, 54);
+  x.fillStyle = 'rgba(255,255,255,.84)'; x.fill();
+  x.restore();
+  x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3;
+  roundRect(x, P, P, W - P * 2, H - P * 2, 54); x.stroke();
+
+  const cx = W / 2;
+  x.textAlign = 'center';
+
+  /* brand */
+  try {
+    const logo = await loadImgSafe('cravemood-share-logo.png');
+    const lw = 208, lh = Math.round(lw * logo.height / logo.width);
+    x.drawImage(logo, cx - lw / 2, P + 26, lw, lh);
+  } catch (e) {
+    x.fillStyle = '#3a2142'; x.font = '700 44px Fredoka, Nunito, sans-serif';
+    x.fillText('CraveMood', cx, P + 92);
+  }
+
+  /* month + line */
+  const BLN = MONTHS_I18N[App.lang] || MONTHS_I18N.id;
+  x.fillStyle = '#3a2142';
+  x.font = '700 60px Fredoka, Nunito, sans-serif';
+  x.fillText(`${BLN[mo]} ${y}`, cx, P + 234);
+  x.fillStyle = 'rgba(58,33,66,.48)';
+  x.font = '700 25px Nunito, sans-serif';
+  x.fillText(t('recap_sub'), cx, P + 274);
+
+  /* calendar */
+  const gx = 150, gap = 10, gy = P + 318;
+  const cell = Math.min((W - gx * 2 - gap * 6) / 7, 92);
+  const gridW = cell * 7 + gap * 6;
+  const sx0 = (W - gridW) / 2;
+  const WD = WD_I18N[App.lang] || WD_I18N.id;
+  x.font = '700 19px Fredoka, Nunito, sans-serif';
+  x.fillStyle = 'rgba(58,33,66,.42)';
+  WD.forEach((d, i) => x.fillText(d, sx0 + cell / 2 + i * (cell + gap), gy));
+
+  /* faces are loaded once, then reused for every logged day */
+  const faces = {};
+  await Promise.all(MOODS.map(async m => {
+    try { faces[m.k] = await loadImg(svgDataUrl(m.face, 120)); } catch (e) {}
+  }));
+
+  const rows = Math.ceil((dim + off) / 7);
+  /* centre the grid in the space between the weekday row and the stats */
+  const gridH = rows * (cell + gap) - gap;
+  const top0 = gy + 24 + Math.max(0, (1056 - 24 - (gy + 24) - gridH) / 2);
+  for (let d = 1; d <= dim; d++) {
+    const idx = off + d - 1, col = idx % 7, row = Math.floor(idx / 7);
+    const bx = sx0 + col * (cell + gap), by = top0 + row * (cell + gap);
+    const k = map[iso(y, mo, d)], today = d === now.getDate();
+    roundRect(x, bx, by, cell, cell, 16);
+    /* empty days stay quiet — the month should read as the moods that are
+       there, not as a wall of boxes, but the grid still has to be legible */
+    x.fillStyle = k ? 'rgba(255,182,208,.66)' : 'rgba(255,255,255,.72)';
+    x.fill();
+    if (today) {
+      x.strokeStyle = '#ff5f98'; x.lineWidth = 3;
+      roundRect(x, bx, by, cell, cell, 16); x.stroke();
+    }
+    x.fillStyle = k ? 'rgba(58,33,66,.52)' : 'rgba(58,33,66,.22)';
+    x.font = '700 16px Nunito, sans-serif'; x.textAlign = 'left';
+    x.fillText(String(d), bx + 8, by + 20);
+    x.textAlign = 'center';
+    if (k && faces[k]) {
+      const fw = cell * .6, fh = fw * 185 / 200;
+      x.drawImage(faces[k], bx + (cell - fw) / 2, by + cell * .34, fw, fh);
+    }
+  }
+
+  /* stats strip — fixed anchor so 5- and 6-row months both look right */
+  const sy = 1056, sw = (W - sx0 * 2 - 24) / 3, sh = 122;
+  [{ n: days, l: t('recap_day') }, { n: streak, l: t('recap_streak') }].forEach((s, i) => {
+    const bx = sx0 + i * (sw + 12);
+    roundRect(x, bx, sy, sw, sh, 28);
+    x.fillStyle = 'rgba(255,240,246,.96)'; x.fill();
+    x.fillStyle = '#ff5f98'; x.font = '700 52px Fredoka, Nunito, sans-serif';
+    x.fillText(String(s.n), bx + sw / 2, sy + 64);
+    x.fillStyle = 'rgba(58,33,66,.52)'; x.font = '700 19px Nunito, sans-serif';
+    x.fillText(s.l, bx + sw / 2, sy + 100);
+  });
+  const bx3 = sx0 + 2 * (sw + 12);
+  roundRect(x, bx3, sy, sw, sh, 28);
+  x.fillStyle = 'rgba(255,240,246,.96)'; x.fill();
+  if (top && faces[top[0]]) {
+    const fw = 58, fh = fw * 185 / 200;
+    x.drawImage(faces[top[0]], bx3 + sw / 2 - fw / 2, sy + 10, fw, fh);
+  }
+  x.fillStyle = 'rgba(58,33,66,.52)'; x.font = '700 19px Nunito, sans-serif';
+  x.fillText(t('recap_top'), bx3 + sw / 2, sy + 100);
+
+  /* footer */
+  x.fillStyle = 'rgba(58,33,66,.4)';
+  x.font = '700 23px Nunito, sans-serif';
+  x.fillText('cravemood.my.id', cx, H - P - 38);
+
+  const dataUrl = cv.toDataURL('image/jpeg', 0.92);
+  const blob = await canvasToBlob(cv);
+  return { blob, dataUrl };
+}
+
+/* caption for the recap card — the numbers are the message */
+function recapCaption() {
+  const map = moodMap();
+  const days = Object.keys(map).length;
+  const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const moodObj = top ? (MOODS.find(m => m.k === top[0]) || MOODS[0]) : MOODS[0];
+  const who = (App.user && App.user.name)
+    || (App.lang === 'en' ? 'I' : App.lang === 'zh' ? '我' : App.lang === 'hi' ? 'मैंने' : 'Aku');
+  const tail = {
+    id: 'Lagi mood apa hari ini? Cobain CraveMood 🍡',
+    en: 'What is your mood today? Try CraveMood 🍡',
+    zh: '你今天心情怎么样？来试试 CraveMood 🍡',
+    hi: 'आज आपका मूड कैसा है? CraveMood आज़माएं 🍡',
+  };
+  return t('share_recap_cap')
+    .replace('{name}', who)
+    .replace('{days}', String(days))
+    .replace('{mood}', mL(moodObj))
+    + '\n\n' + (tail[App.lang] || tail.id) + '\n#CraveMood #MoodRecap';
+}
+
 /* toBlob can silently never fire (or OOM on huge PNGs) — fall back to the data URL bytes */
 function canvasToBlob(cv) {
   return new Promise(resolve => {
@@ -1465,10 +1632,20 @@ async function saveQrisImage() {
   }
 }
 
-async function openShare() {
+async function openShare(kind) {
+  const recap = kind === 'recap';
+  /* a recap with no logged days would be a blank white card — nudge the user
+     to pick a mood first instead of handing them something nobody wants to see */
+  if (recap && !Object.keys(moodMap()).length) {
+    toast(t('recap_empty_t'));
+    go('home');
+    return;
+  }
   let items = Object.keys(App.cart).map(id => (MENU.find(m => m.id === id) || {}).name).filter(Boolean);
   if (!items.length) items = MENU.filter(m => m.moods.indexOf(App.mood) > -1).slice(0, 3).map(m => m.name);
   const modal = $('#shareModal');
+  const head = modal.querySelector('.mhead h3');
+  if (head) head.textContent = recap ? t('share_recap_t') : t('modal_share');
   modal.classList.add('on');
   $('#shareBody').innerHTML = `<div class="empty"><p>${t('share_preparing')}</p></div>`;
   // fonts can hang when the network is slow — never block the card on them
@@ -1476,7 +1653,7 @@ async function openShare() {
   let card;
   try {
     card = await Promise.race([
-      buildShareCard(),
+      recap ? buildRecapCard() : buildShareCard(),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000)),
     ]);
   } catch (e) {
@@ -1484,7 +1661,7 @@ async function openShare() {
     $('#shareBody').innerHTML = `<div class="empty"><div class="big">${cimo('bingung', 90)}</div>
       <p>${t('share_failed')}</p>
       <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`;
-    const rb = $('#retryShare'); if (rb) rb.onclick = openShare;
+    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind);
     return;
   }
   const blob = card && card.blob;
@@ -1492,15 +1669,17 @@ async function openShare() {
   if (!blob) {
     $('#shareBody').innerHTML = `<div class="empty"><p>${t('share_empty')}</p>
       <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`;
-    const rb = $('#retryShare'); if (rb) rb.onclick = openShare;
+    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind);
     return;
   }
   // data URL for the preview: blob URLs can fail to decode large images on low-memory devices
   const url = card.dataUrl;
-  const caption = shareCaption(items);
+  const caption = recap ? recapCaption() : shareCaption(items);
   const nm = (App.user && App.user.name) || (App.lang === 'en' ? 'you' : App.lang === 'zh' ? '你' : App.lang === 'hi' ? 'तुम' : 'kamu');
+  const headline = recap ? t('share_recap_done') : t('share_done').replace('{name}', nm);
+  const hint = recap ? t('share_recap_hint') : t('share_hint');
   $('#shareBody').innerHTML = `
-    <div class="sharehero"><h3>${esc(t('share_done').replace('{name}', nm))}</h3></div>
+    <div class="sharehero"><h3>${esc(headline)}</h3></div>
     <img class="sharepreview" src="${url}" alt="CraveMood card">
     <div class="sharebtns">
       <button class="sharebtn ig" data-soc="ig" aria-label="Instagram"><svg viewBox="0 0 24 24">${SOC.ig[1]}</svg></button>
@@ -1509,7 +1688,7 @@ async function openShare() {
       <button class="sharebtn more" id="nativeShare" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="#fff" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="#fff" stroke="none"/></svg></button>
     </div>
     <div class="sharelabels"><span>Instagram</span><span>WhatsApp</span><span>${t('share_dl')}</span><span>${t('share_more')}</span></div>
-    <p class="sharetip">${t('share_hint')}</p>`;
+    <p class="sharetip">${hint}</p>`;
 
   const shareUrl = appLink();
   $('#nativeShare').onclick = async () => {
@@ -2199,7 +2378,8 @@ function bindGlobal() {
     if (hit('#shuffleBtn')) { openSpinPop(); return; }
     if (hit('#spinBtn')) { doSpin(); return; }
     if (hit('#spinAgain')) { doSpin(); return; }
-    if (hit('#openShare') || hit('#recapShare')) { openShare(); return; }
+    if (hit('#openShare')) { openShare(); return; }
+    if (hit('#recapShare')) { openShare('recap'); return; }
     if (hit('#testVoice')) { Voice.preview(); return; }
     if (hit('#startVip')) { openVipModal(); return; }
     if (hit('#logoutBtn')) { DB.setSetting('session', null); location.reload(); return; }
@@ -2286,6 +2466,9 @@ function setLang(l) {
   renderNav(); render();
   SFX.play('pop');
   toast(I18N[l].tagline);
+  /* say it out loud, in the new language: the fastest way to hear that Cimo
+     really switched, instead of wondering whether she did */
+  if (App.settings.speak) { try { Voice.speakFixed('langok'); } catch (e) {} }
 }
 
 /* ---------- boot ---------- */
@@ -2423,8 +2606,8 @@ function boot2() {
   }
   updateCartBar();
   if (App.user) DB.touch(App.user.id).catch(() => {});
-  // seed a mood for today so the recap is alive
-  if (App.user) DB.addMood(App.user.id, App.mood).catch(() => {});
+  /* no mood is logged on boot: the recap calendar must stay empty until the
+     user actually taps a mood (see the mood pick handler) */
   if (PLAT.mobile && !PLAT.standalone) setTimeout(maybeShowBanner, 5200);
 }
 

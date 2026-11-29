@@ -116,6 +116,7 @@ for (const lang of LANGS) {
   const urls = [
     ...Object.values(manifest),
     ...Object.values(lines.fixed),
+    ...Object.values(lines.dishes),
     ...Object.values(lines.moods).flatMap(s => Object.values(s)),
   ].map(f => 'audio/cimo/' + dir + f);
   const statuses = await page.evaluate(async (list) => {
@@ -162,13 +163,29 @@ for (const lang of LANGS) {
     fail(`${lang}: speak() fetched ${JSON.stringify(fetched)} — want ${want}`);
   }
 
-  /* 4. the mood join points at real clips — dish clips are shared with the
-     Indonesian pack, so a non-Indonesian pack must use absolute paths */
+  /* 4. dish names are rendered by the pack's own voice: one sentence must not
+     change timbre halfway through, so the files live inside the pack */
+  const dishPaths = Object.values(lines.dishes);
+  if (!dishPaths.length) fail(`${lang}: no dish clips linked`);
+  if (dishPaths.some(p => p.indexOf('/') > -1)) fail(`${lang}: dish clips must be bare filenames inside the pack`);
   if (lang !== 'id') {
-    const dishPaths = Object.values(lines.dishes);
-    if (!dishPaths.length) fail(`${lang}: no dish clips linked`);
-    if (dishPaths.some(p => p.indexOf('audio/cimo/') !== 0)) fail(`${lang}: dish clips are not shared absolute paths`);
+    const voices = new Set([lines.voice, lines.dishVoice && lines.dishVoice.voice].filter(Boolean));
+    if (voices.size > 1) fail(`${lang}: dish voice differs from the sentence voice (${[...voices].join(' / ')})`);
   }
+
+  /* 4b. switching language says one line in the new language */
+  const langok = await page.evaluate(async () => {
+    const seen = [];
+    const orig = window.fetch;
+    window.fetch = function (u) { try { seen.push(String(u)); } catch (e) {} return orig.apply(this, arguments); };
+    try { Voice.speakFixed('langok'); } catch (e) {}
+    await new Promise(r => setTimeout(r, 700));
+    window.fetch = orig;
+    return seen.filter(u => /audio\/cimo/.test(u));
+  });
+  const wantOk = 'audio/cimo/' + dir + (lines.fixed.langok || 'f_langok.mp3');
+  if (!lines.fixed.langok) fail(`${lang}: lines.json has no langok line`);
+  if (!langok.some(u => u.indexOf(wantOk) > -1)) fail(`${lang}: langok played ${JSON.stringify(langok)} — want ${wantOk}`);
 
   console.log(`${lang.padEnd(2)}  lines.json=${lines.voice}  chat=${keys.length}  fixed=${Object.keys(lines.fixed).length}  named=${named}  ok=${keys.length - badLookup}/${keys.length}`);
 }

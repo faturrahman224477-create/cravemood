@@ -10,7 +10,8 @@
     "voice": "node tools/gen-voice.mjs",
     "voice:dry": "node tools/gen-voice.mjs --dry",
     "voice:lang": "python tools/gen-voice-edge.py",
-    "voice:check": "node tools/check-voice-lang.mjs"
+    "voice:check": "node tools/check-voice-lang.mjs",
+    "check:recap": "node tools/check-recap-voice.mjs"
   },
   "engines": {
     "node": ">=18"

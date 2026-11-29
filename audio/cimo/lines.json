@@ -58,7 +58,8 @@
     "added": "f_added.mp3",
     "saved": "f_saved.mp3",
     "home": "f_greet.mp3",
-    "intro": "f_greet.mp3"
+    "intro": "f_greet.mp3",
+    "langok": "f_langok.mp3"
   },
   "settings": {
     "rate": "+20%",

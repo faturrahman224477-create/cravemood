@@ -43,6 +43,7 @@ Masuk ke console dengan kunci admin — default **`cimo2026`** (ubah lewat env `
 | F2 | Cimo interaktif bisa dipindah | Maskot melayang yang bisa di-drag ke mana saja (pointer events, posisi tersimpan), klik = buka chat, dobel klik = reset posisi. |
 | F3 | Bahasa Indonesia, Inggris, Mandarin, Hindi | 4 bahasa untuk seluruh UI + balasan chat + suara. |
 | F4 | Cimo Live Chat ala Siri | Chat layar penuh, indikator mengetik, quick reply, mikrofon (Web Speech API), tombol speaker, balasan dibacakan. |
+| F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Tombol *Bagikan recap* membuat kartu 4:5 (1080×1350) berisi kalender bulan itu, jumlah hari, streak, dan mood terbanyak. |
 
 ---
 
@@ -165,8 +166,22 @@ audio/cimo/hi/         हिन्दी       — hi-IN-SwaraNeural,          
 
 Tiap folder berisi `lines.json` (mood + baris tetap), `manifest.json` (balasan chat, kunci =
 teks yang dinormalkan) dan klipnya. Saat bahasa UI diganti, `Voice.set('lang', …)` memuat paket
-bahasa itu, jadi Cimo ikut berganti bahasa. Klip nama makanan tetap memakai suara Indonesia dan
-dipakai bersama semua paket, karena "Coto Makassar" adalah nama asing di bahasa mana pun.
+bahasa itu, dan Cimo langsung mengucapkan satu kalimat konfirmasi (`f_langok.mp3`) dalam bahasa
+baru — jadi pergantiannya terdengar, bukan cuma terlihat di teks.
+
+Nama makanan juga dirender per bahasa dengan suara paket itu sendiri. Sebelumnya klip nama
+makanan dipinjam dari paket Indonesia, jadi satu kalimat berganti timbre di tengah ("...something
+warm and soupy, [suara Indonesia] Coto Makassar, maybe") — terdengar seperti Cimo belum benar-benar
+pindah bahasa. Sekarang satu kalimat = satu suara.
+
+Pengecualiannya paket Indonesia: nama makanan tetap dibaca `ms-MY-YasminNeural` (lihat
+`dishVoice` di `lines.json`), karena pelafalan nama Bugis–Makassar paling tepat di suara Melayu.
+Generator memakai `DISH_VOICE`/`DISH_RATE`/`DISH_PITCH` untuk setiap entri `d_*.mp3`, jadi
+menjalankan ulang paket Indonesia tidak akan menimpanya dengan suara Emma.
+
+Paket yang gagal dimuat tidak di-cache: `getPack()` mencoba sekali lagi dengan cache-buster, dan
+kalau tetap kosong entri itu dibuang supaya baris berikutnya mencoba lagi (deploy yang belum
+selesai dulu bisa membuat Cimo diam sampai aplikasi di-reload).
 
 Regenerasi:
 
@@ -176,6 +191,7 @@ CIMO_LANG=en python tools/gen-voice-edge.py # English
 CIMO_LANG=zh python tools/gen-voice-edge.py # 中文
 CIMO_LANG=hi python tools/gen-voice-edge.py # हिन्दी
 node tools/check-voice-lang.mjs http://127.0.0.1:8787/   # cek semua paket
+node tools/check-recap-voice.mjs http://127.0.0.1:8787/  # kalender + share + suara per bahasa
 ```
 
 Kalau satu baris tidak punya klip, bahasa Indonesia tetap diam (suara sistem pernah bikin Cimo

@@ -71,6 +71,15 @@ RATE = os.environ.get("CIMO_RATE") or _cfg.get("rate") or _dft["rate"]
 PITCH = os.environ.get("CIMO_PITCH") or _cfg.get("pitch") or _dft["pitch"]
 TMP = OUT / ("_edge_tmp_" + re.sub(r"[^A-Za-z0-9]", "_", VOICE + RATE + PITCH))  # unique per setting — never reuse stale clips
 
+# Dish names are proper nouns ("Coto Makassar", "Es Pisang Ijo"). The Indonesian
+# pack reads them with a native Indonesian voice so they keep their phonemes;
+# every other pack reads them with its own voice so one sentence never switches
+# timbre halfway through.
+_dv = _cur.get("dishVoice") or {}
+DISH_VOICE = _dv.get("voice") or ("ms-MY-YasminNeural" if LANG == "id" else VOICE)
+DISH_RATE = _dv.get("rate") or ("+20%" if LANG == "id" else RATE)
+DISH_PITCH = _dv.get("pitch") or ("+5Hz" if LANG == "id" else PITCH)
+
 # Sentence punctuation, including CJK and Devanagari, used when a {name}
 # placeholder is cut out of a line.
 SENT = "。.!?！？।॥"
@@ -110,6 +119,7 @@ FIXED = {
         "added": "Sudah masuk keranjang.",
         "saved": "Tersimpan.",
         "intro": "Aku Cimo. Aku bantu pilihin makanan sesuai perasaanmu hari ini.",
+        "langok": "Siap, sekarang aku pakai bahasa Indonesia.",
     },
     "en": {
         "greet": "Hi, I am Cimo. What mood are you in today?",
@@ -117,6 +127,7 @@ FIXED = {
         "added": "Added to your cart.",
         "saved": "Saved.",
         "intro": "I am Cimo. I will pick food that fits how you feel today.",
+        "langok": "Okay, I will speak English from now on.",
     },
     "zh": {
         "greet": "嗨，我是 Cimo。今天心情怎么样？",
@@ -124,6 +135,7 @@ FIXED = {
         "added": "已经放进购物车了。",
         "saved": "已经保存了。",
         "intro": "我是 Cimo。我会根据你今天的心情帮你选食物。",
+        "langok": "好的，我现在开始说中文。",
     },
     "hi": {
         "greet": "नमस्ते, मैं Cimo हूँ। आज मन कैसा है?",
@@ -131,6 +143,7 @@ FIXED = {
         "added": "कार्ट में डाल दिया।",
         "saved": "सेव हो गया।",
         "intro": "मैं Cimo हूँ। आज आपका मन कैसा है, उसी हिसाब से खाना चुनूँगा।",
+        "langok": "ठीक है, अब मैं हिंदी में बोलूँगा।",
     },
 }
 
@@ -244,7 +257,11 @@ def jobs():
             if not line.strip() or line.lstrip().startswith("#") or "\t" not in line:
                 continue
             name, text = line.split("\t", 1)
-            out.append((name.strip(), text.strip()))
+            name = name.strip()
+            if name.startswith("d_"):
+                out.append((name, text.strip(), DISH_VOICE, DISH_RATE, DISH_PITCH))
+            else:
+                out.append((name, text.strip()))
         if out:
             return out
     manifest = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
@@ -310,16 +327,21 @@ def build_pack():
             items.append((f, t))
 
     fixed = {}
-    for key in ("greet", "preview", "added", "saved", "intro"):
+    for key in ("greet", "preview", "added", "saved", "intro", "langok"):
         f = f"f_{key}.mp3"
         fixed[key] = f
         items.append((f, FIXED[LANG][key]))
     fixed["home"] = fixed["greet"]
 
-    dishes = root_dishes()
-    if LANG != "id":
-        # bare filenames would resolve inside this pack — point at the shared clips
-        dishes = {k: "audio/cimo/" + v for k, v in dishes.items()}
+    # Dish names are rendered with the pack's own voice. Borrowing the
+    # Indonesian clips made a single sentence change timbre halfway through
+    # ("...something warm and soupy, [Indonesian voice] Coto Makassar, maybe"),
+    # which is exactly what made Cimo sound like she had not switched language.
+    dishes = {}
+    for dish_id, name in dish_names():
+        f = "d_%s.mp3" % dish_id
+        dishes[dish_id] = f
+        items.append((f, name))
 
     lines = {
         "lang": LANG,
@@ -330,13 +352,16 @@ def build_pack():
         "dishes": dishes,
         "fixed": fixed,
         "settings": {"rate": RATE, "pitch": PITCH},
-        "dishVoice": {"voice": "ms-MY-YasminNeural", "pitch": "+5Hz", "rate": "+20%"},
+        "dishVoice": {"voice": VOICE, "rate": RATE, "pitch": PITCH},
     }
     return items, manifest, lines
 
 
 async def render(item, sem, done):
-    filename, text = item
+    filename, text = item[0], item[1]
+    voice = item[2] if len(item) > 2 else VOICE
+    rate = item[3] if len(item) > 3 else RATE
+    pitch = item[4] if len(item) > 4 else PITCH
     dest = TMP / filename
     if dest.exists() and dest.stat().st_size > 1500 and not FORCE:
         done.append((filename, dest.stat().st_size, "cached"))
@@ -345,7 +370,7 @@ async def render(item, sem, done):
     async with sem:
         for attempt in range(3):
             try:
-                c = edge_tts.Communicate(text, VOICE, rate=RATE, pitch=PITCH)
+                c = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
                 await c.save(str(dest))
                 if dest.stat().st_size > 1500:
                     break
@@ -376,8 +401,8 @@ def main():
 
     print(f"voice pack [{LANG}]: {len(items)} clips — {VOICE}, rate {RATE}, pitch {PITCH}")
     if DRY:
-        for f, t in items[:12]:
-            print(f"  {f:<22} {t[:64]}")
+        for it in items[:12]:
+            print(f"  {it[0]:<22} {it[1][:64]}")
         print(f"  ... and {len(items)-12} more")
         return
 

@@ -51,6 +51,7 @@ const FIXED_TEXT = {
     saved: 'Sudah tersimpan, ya.',
     home: 'Hai, aku Cimo! Yuk, cek rekomendasi makanan buat kamu.',
     intro: 'Hai, aku Cimo! Lagi mood apa hari ini?',
+    langok: 'Siap, sekarang aku pakai bahasa Indonesia.',
   },
   en: {
     greet: 'Hi, I am Cimo! What mood are you in today?',
@@ -59,6 +60,7 @@ const FIXED_TEXT = {
     saved: 'Saved.',
     home: 'Hi, I am Cimo! Let us find food that fits you.',
     intro: 'Hi, I am Cimo! What mood are you in today?',
+    langok: 'Okay, I will speak English from now on.',
   },
   zh: {
     greet: '嗨，我是 Cimo！今天心情怎么样？',
@@ -67,6 +69,7 @@ const FIXED_TEXT = {
     saved: '已经保存了。',
     home: '嗨，我是 Cimo！来看看给你推荐的美食。',
     intro: '嗨，我是 Cimo！今天心情怎么样？',
+    langok: '好的，我现在开始说中文。',
   },
   hi: {
     greet: 'नमस्ते, मैं Cimo हूँ! आज मन कैसा है?',
@@ -75,6 +78,7 @@ const FIXED_TEXT = {
     saved: 'सेव हो गया।',
     home: 'नमस्ते, मैं Cimo हूँ! आपके लिए खाना देखते हैं।',
     intro: 'नमस्ते, मैं Cimo हूँ! आज मन कैसा है?',
+    langok: 'ठीक है, अब मैं हिंदी में बोलूँगा।',
   },
 };
 
@@ -270,12 +274,24 @@ const Voice = (() => {
     PACKS.set(want, entry);
     if (!canFetch()) { entry.done = Promise.resolve(entry); return entry.done; }
     const root = packRoot(want);
-    const get = file => fetch(assetUrl(root + file), { cache: 'no-cache' })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const bust = u => u + (u.indexOf('?') > -1 ? '&' : '?') + 'r=' + Date.now();
+    const once = (file, retry) => {
+      const u = assetUrl(root + file);
+      return fetch(retry ? bust(u) : u, { cache: 'no-cache' })
+        .then(r => (r.ok ? r.json() : null)).catch(() => null);
+    };
+    /* one retry with a cache-buster: right after a deploy the CDN can still
+       answer 404 for a few seconds, and a single miss used to leave Cimo
+       silent for the rest of the session */
+    const get = file => once(file, false)
+      .then(j => (j ? j : new Promise(r => setTimeout(r, 700)).then(() => once(file, true))));
     entry.done = Promise.all([get('manifest.json'), get('lines.json')])
       .then(([m, l]) => {
         if (m && typeof m === 'object') entry.pack = m;
         if (l && l.moods) entry.lines = l;
+        /* never cache a half-loaded pack: drop the entry so the next spoken
+           line tries again instead of inheriting an empty pack */
+        if (!entry.pack || !entry.lines) PACKS.delete(want);
         return entry;
       });
     return entry.done;
