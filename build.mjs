@@ -36,6 +36,7 @@ bundle('src/template.html', [
   'src/mascot.js',
   'src/food.js',
   'src/photos.js',
+  'src/links.js',
   'src/data.js',
   'src/db.js',
   'src/voice.js',

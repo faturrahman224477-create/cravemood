@@ -14,7 +14,8 @@
     "check:recap": "node tools/check-recap-voice.mjs",
     "check:months": "node tools/check-recap-months.mjs",
     "check:menu": "node tools/check-menu.mjs",
-    "photos": "node tools/fetch-menu-photos.mjs"
+    "photos": "node tools/fetch-menu-photos.mjs",
+    "links": "node tools/verify-links.mjs"
   },
   "engines": {
     "node": ">=18"

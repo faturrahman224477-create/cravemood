@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1795960676038">
+<meta name="build" content="1795963035309">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -275,13 +275,19 @@ main{margin-left:var(--nav);min-height:100vh;padding:26px 32px 60px}
 .wheel .seg{position:absolute;inset:0;pointer-events:none;font:700 .82rem/1.14 Fredoka;color:#3a2142;letter-spacing:-.1px}
 .wheel .seg span{position:absolute;width:102px;margin:0;text-align:center;white-space:normal;word-break:break-word;
   transform:translate(-50%,-50%);text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 6px rgba(255,255,255,.55)}
+/* foto asli tiap potongan roda: bulatan dengan cincin putih supaya tetap
+   terbaca di atas warna segmen yang pastel */
+.wheel .seg span img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;margin:0 auto;
+  background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 2px 7px rgba(58,33,66,.2)}
+.popwheel .seg span img{width:34px;height:34px}
 .pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
 .hub{position:absolute;width:64px;height:64px;border-radius:50%;background:var(--sf);display:grid;place-items:center;
   box-shadow:0 6px 16px rgba(122,42,85,.25);z-index:2;border:3px solid var(--pk)}
 .spininfo h2{font-size:1.5rem;letter-spacing:-.4px;margin-bottom:6px}
 .spininfo p{color:var(--mu);font-size:.9rem;margin-bottom:14px}
 .spinres{display:flex;gap:12px;align-items:center;background:var(--cr);border-radius:20px;padding:12px;margin-top:14px;animation:say .45s cubic-bezier(.34,1.56,.64,1)}
-.spinres .pic{width:74px;height:74px;border-radius:16px;display:grid;place-items:center;flex:none}
+.spinres .pic{width:74px;height:74px;border-radius:16px;display:grid;place-items:center;flex:none;overflow:hidden}
+.spinres .pic img,.spinresult .srpic img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .history{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .history span{font:700 .68rem Fredoka;background:var(--sf);border:1px solid var(--ln);border-radius:99px;padding:4px 10px;color:var(--mu)}
 
@@ -1941,6 +1947,8 @@ const MENU_PHOTOS = {
   "sopubi": "img/menu/sopubi.jpg",
   "nasgormerah": "img/menu/nasgormerah.jpg",
   "naskuning": "img/menu/naskuning.jpg",
+  "nasgorparu": "img/menu/nasgorparu.jpg",
+  "barongko": "img/menu/barongko.jpg",
   "katirisala": "img/menu/katirisala.jpg",
   "tahucrispy": "img/menu/tahucrispy.jpg",
   "asinan": "img/menu/asinan.jpg",
@@ -1949,6 +1957,102 @@ const MENU_PHOTOS = {
   "nasdarcrispy": "img/menu/nasdarcrispy.jpg",
   "baksokakar": "img/menu/baksokakar.jpg",
   "palekko": "img/menu/palekko.jpg"
+};
+
+
+/* dibuat oleh tools/verify-links.mjs — jangan diedit tangan.
+   Hanya link yang sudah diperiksa: GoFood yang judulnya cocok dengan menunya,
+   dan Grab (link aplikasi). ShopeeFood dibuang karena seluruh deep-link-nya
+   berakhir di halaman 404 Shopee. */
+const MENU_LINKS = {
+  "espijo": {
+    "go": "https://gofood.link/a/EiCWkaN",
+    "grab": "https://app.grab.com/s/glBAVFMf"
+  },
+  "saladbuah": {
+    "go": "https://gofood.link/a/BVjyXao",
+    "grab": "https://app.grab.com/s/eFXVRzKf"
+  },
+  "lumpia": {
+    "go": "https://gofood.link/a/Pw1zhyq",
+    "grab": "https://app.grab.com/s/6U24Ea5g"
+  },
+  "martabak": {
+    "grab": "https://app.grab.com/s/e32dyM5g"
+  },
+  "rujakbuah": {
+    "go": "https://gofood.link/a/NEAQv6J",
+    "grab": "https://app.grab.com/s/PgFc8AJO"
+  },
+  "gadogado": {
+    "go": "https://gofood.link/a/yE8Y6MW",
+    "grab": "https://app.grab.com/s/J67wIovz"
+  },
+  "pecel": {
+    "go": "https://gofood.link/a/VfkcFdh"
+  },
+  "ikanbakar": {
+    "go": "https://gofood.link/a/VfkNC9Q",
+    "grab": "https://app.grab.com/s/fHIrdmTd"
+  },
+  "ayambakar": {
+    "grab": "https://app.grab.com/s/X2Vm8AEd"
+  },
+  "saladsayur": {
+    "go": "https://gofood.link/a/Qm9dhH3",
+    "grab": "https://app.grab.com/s/x8ShWr6l"
+  },
+  "buahpotong": {
+    "grab": "https://app.grab.com/s/IB1sotA5"
+  },
+  "dimsum": {
+    "go": "https://gofood.link/a/UYVPtrA"
+  },
+  "tahuisi": {
+    "go": "https://gofood.link/a/L5vzXzA"
+  },
+  "coto": {
+    "grab": "https://app.grab.com/s/CsSbdaTF"
+  },
+  "saudara": {
+    "grab": "https://app.grab.com/s/zOzP6t4A"
+  },
+  "sopubi": {
+    "grab": "https://app.grab.com/s/Mv2JbLF0"
+  },
+  "nasgormerah": {
+    "go": "https://gofood.link/a/DrH5MU5",
+    "grab": "https://app.grab.com/s/IQcJHvQ3"
+  },
+  "naskuning": {
+    "go": "https://gofood.link/a/VfpBCqC",
+    "grab": "https://app.grab.com/s/tkxtCnpo"
+  },
+  "katirisala": {
+    "grab": "https://app.grab.com/s/j3bkjBZ4"
+  },
+  "tahucrispy": {
+    "grab": "https://app.grab.com/s/ZK1jBU2W"
+  },
+  "asinan": {
+    "grab": "https://app.grab.com/s/csPL2b2P"
+  },
+  "mietiti": {
+    "grab": "https://app.grab.com/s/CNIg6Apm"
+  },
+  "kapurung": {
+    "grab": "https://app.grab.com/s/WJ3eiDEL"
+  },
+  "nasdarcrispy": {
+    "grab": "https://app.grab.com/s/HKnG097N"
+  },
+  "baksokakar": {
+    "go": "https://gofood.link/a/VfmYteW",
+    "grab": "https://app.grab.com/s/qeBGhvnx"
+  },
+  "palekko": {
+    "grab": "https://app.grab.com/s/5VzKozff"
+  }
 };
 
 
@@ -2039,7 +2143,7 @@ const LANGS = [
 
 const I18N = {
   id: {
-    tagline:'Makan sesuai moodmu', best_match:'Paling cocok', viral:'Viral', tag_fit:'Cocok buatmu', item:'item',
+    tagline:'Makan sesuai moodmu', best_match:'Paling cocok', viral:'Viral', tag_fit:'Cocok buatmu', item:'item', link_na:'Link belum tersedia',
     nav_home:'Beranda', nav_spin:'Cimo Spinner', nav_chat:'Cimo Live Chat', nav_cart:'Pesanan', nav_recap:'Recap Mood', nav_profile:'Profil',
     on_title:'Kenalan dulu, yuk!', on_sub:'Aku Cimo. Aku bantu pilihin makanan sesuai perasaanmu hari ini.',
     on_name:'Nama panggilan', on_name_ph:'Contoh: Aisyah', on_lang:'Bahasa', on_go:'Mulai sekarang',
@@ -2129,7 +2233,7 @@ const I18N = {
     share_more:'Lainnya', share_hint:'Ketuk ikon untuk bagikan ke story atau simpan gambarnya.',
   },
   en: {
-    tagline:'Eat according to your mood', best_match:'Best match', viral:'Viral', tag_fit:'Fits you', item:'item',
+    tagline:'Eat according to your mood', best_match:'Best match', viral:'Viral', tag_fit:'Fits you', item:'item', link_na:'Link not available yet',
     nav_home:'Home', nav_spin:'Cimo Spinner', nav_chat:'Cimo Live Chat', nav_cart:'Order', nav_recap:'Mood Recap', nav_profile:'Profile',
     on_title:'Let us get to know each other!', on_sub:'I am Cimo. I will pick food that fits how you feel today.',
     on_name:'Nickname', on_name_ph:'e.g. Aisyah', on_lang:'Language', on_go:'Start now',
@@ -2216,7 +2320,7 @@ const I18N = {
     share_more:'More', share_hint:'Tap an icon to share to your story or save the image.',
   },
   zh: {
-    tagline:'按心情吃饭', best_match:'最合适', viral:'爆款', tag_fit:'适合你', item:'件',
+    tagline:'按心情吃饭', best_match:'最合适', viral:'爆款', tag_fit:'适合你', item:'件', link_na:'暂无链接',
     nav_home:'首页', nav_spin:'Cimo 转盘', nav_chat:'Cimo 聊天', nav_cart:'订单', nav_recap:'心情回顾', nav_profile:'我的',
     on_title:'先认识一下吧！', on_sub:'我是 Cimo。我会根据你今天的心情帮你选食物。',
     on_name:'昵称', on_name_ph:'例如：小雅', on_lang:'语言', on_go:'开始使用',
@@ -2303,7 +2407,7 @@ const I18N = {
     share_more:'更多', share_hint:'点图标分享到动态，或保存图片。',
   },
   hi: {
-    tagline:'अपने मूड के हिसाब से खाएं', best_match:'सबसे सही', viral:'वायरल', tag_fit:'आपके लिए', item:'आइटम',
+    tagline:'अपने मूड के हिसाब से खाएं', best_match:'सबसे सही', viral:'वायरल', tag_fit:'आपके लिए', item:'आइटम', link_na:'लिंक उपलब्ध नहीं',
     nav_home:'होम', nav_spin:'Cimo स्पिनर', nav_chat:'Cimo चैट', nav_cart:'ऑर्डर', nav_recap:'मूड रिकैप', nav_profile:'प्रोफ़ाइल',
     on_title:'पहले एक-दूसरे को जान लें!', on_sub:'मैं Cimo हूँ। आज आपका मन कैसा है, उसी हिसाब से खाना चुनूँगा।',
     on_name:'नाम', on_name_ph:'जैसे: आयशा', on_lang:'भाषा', on_go:'शुरू करें',
@@ -4797,6 +4901,25 @@ function recList() {
   return list.slice(0, App.cat === 'Semua' ? 3 : 6);
 }
 
+/* satu harga jangan terbaca "Rp 30.000 – 30.000"; dipakai kartu, roda, dan riwayat */
+function priceOf(m) {
+  const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return m.lo === m.hi ? rp(m.lo) : `${rp(m.lo)} – ${hi}`;
+}
+
+/* foto produk asli untuk sebuah menu (kosong kalau belum ada) */
+function menuShot(id) {
+  return (typeof MENU_PHOTOS !== 'undefined' && MENU_PHOTOS[id]) || '';
+}
+
+/* isi satu potongan roda: foto aslinya, dan hanya kalau tidak ada foto
+   baru jatuh ke emoji — emoji per jenis makanan sering salah piring
+   (Lumpia Sayur tampil sebagai udang) */
+function segPic(m, i) {
+  const s = menuShot(m.id);
+  return s ? `<img src="${esc(s)}" alt="" loading="lazy" decoding="async">` : foodEmoji(m, i);
+}
+
 function renderRecs() {
   const box = $('#recs'); if (!box) return;
   const list = recList();
@@ -4811,17 +4934,16 @@ function renderRecs() {
     const q = App.cart[m.id] || 0;
     const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : t('tag_fit'));
     const pal = PAL[i % PAL.length];
-    const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    /* a single price should not read "Rp 30.000 – 30.000" */
-    const price = m.lo === m.hi ? rp(m.lo) : `${rp(m.lo)} – ${hi}`;
+    const price = priceOf(m);
     const eta = m.eta || minsOf(m);
-    /* the delivery deep-links come straight from the dataset; a platform the
-       dataset has no link for is shown greyed out instead of pretending */
-    const ln = m.ln || {};
-    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f'], ['spf', 'ShopeeFood', '#ee4d2d']]
+    /* hanya link yang sudah diperiksa (src/links.js) yang dipasang. ShopeeFood
+       tidak dipakai sama sekali: seluruh deep-link-nya berakhir di halaman 404
+       Shopee. Platform tanpa link tampil redup, bukan tombol yang menipu. */
+    const ln = (typeof MENU_LINKS !== 'undefined' && MENU_LINKS[m.id]) || {};
+    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f']]
       .map(([k, label, col]) => ln[k]
         ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
-        : `<span class="off"><i style="background:${col}"></i>${label}</span>`)
+        : `<span class="off" title="${esc(t('link_na'))}"><i style="background:${col}"></i>${label}</span>`)
       .join('');
     /* foto produk asli dari link pesanan; ilustrasi tetap di belakangnya
        sebagai cadangan kalau file tidak ada atau gagal dimuat (offline, dsb) */
@@ -4872,7 +4994,7 @@ function renderSpinPop() {
         ${popItems.map((m, i) => {
           const ang = i * seg + seg / 2, rad = (ang - 90) * Math.PI / 180, R = 30;
           const px = 50 + R * Math.cos(rad), py = 50 + R * Math.sin(rad);
-          return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${foodEmoji(m, i)}</span></div>`;
+          return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${segPic(m, i)}</span></div>`;
         }).join('')}
         <div class="hub">${cimo(App.mood, 42)}</div>
       </div>
@@ -4906,11 +5028,11 @@ function spinPopGo() {
     SFX.play('success');
     const q = App.cart[pick.id] || 0;
     if (res) res.innerHTML = `<div class="spinresult">
-      <div class="srpic">${art(pick.art, 46)}</div>
+      <div class="srpic">${menuShot(pick.id) ? `<img src="${esc(menuShot(pick.id))}" alt="">` : art(pick.art, 46)}</div>
       <div style="flex:1;min-width:0">
         <b>${esc(pick.name)}</b>
         <small>${esc(pick.stall)} · ${distOf(pick).toFixed(1).replace('.', ',')} km</small>
-        <strong>${rp(pick.lo)} – ${rp(pick.hi)}</strong>
+        <strong>${priceOf(pick)}</strong>
       </div>
     </div>
     <div class="srbtns">
@@ -4947,7 +5069,7 @@ function viewSpin() {
           ${items.map((m, i) => {
             const ang = i * seg + seg / 2, rad = (ang - 90) * Math.PI / 180, R = 29;
             const px = 50 + R * Math.cos(rad), py = 50 + R * Math.sin(rad);
-            return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${foodEmoji(m, i)}</span></div>`;
+            return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${segPic(m, i)}</span></div>`;
           }).join('')}
           <div class="hub" style="left:calc(50% - 32px);top:calc(50% - 32px)">${cimo(App.mood, 52)}</div>
         </div>
@@ -4999,7 +5121,7 @@ function renderSpinResult(m) {
   const box = $('#spinResult'); if (!box) return;
   const q = App.cart[m.id] || 0;
   box.innerHTML = `<div class="spinres">
-    <div class="pic" style="background:linear-gradient(135deg,${MOODC[m.moods[0]][0]}66,${MOODC[m.moods[0]][1]}44)">${art(m.art, 58)}</div>
+    <div class="pic" style="background:linear-gradient(135deg,${MOODC[m.moods[0]][0]}66,${MOODC[m.moods[0]][1]}44)">${menuShot(m.id) ? `<img src="${esc(menuShot(m.id))}" alt="">` : art(m.art, 58)}</div>
     <div style="flex:1;min-width:0">
       <b style="font:700 .95rem Fredoka;display:block">${esc(m.name)}</b>
       <small class="muted" style="font-size:.72rem;font-weight:700">${esc(m.stall)} · ${distOf(m).toFixed(1).replace('.', ',')} km</small>

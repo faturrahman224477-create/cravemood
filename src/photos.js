@@ -20,6 +20,8 @@ const MENU_PHOTOS = {
   "sopubi": "img/menu/sopubi.jpg",
   "nasgormerah": "img/menu/nasgormerah.jpg",
   "naskuning": "img/menu/naskuning.jpg",
+  "nasgorparu": "img/menu/nasgorparu.jpg",
+  "barongko": "img/menu/barongko.jpg",
   "katirisala": "img/menu/katirisala.jpg",
   "tahucrispy": "img/menu/tahucrispy.jpg",
   "asinan": "img/menu/asinan.jpg",

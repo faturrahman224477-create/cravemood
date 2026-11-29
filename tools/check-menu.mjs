@@ -45,14 +45,23 @@ const photos = await p.evaluate(() => (typeof MENU_PHOTOS === 'undefined' ? null
 const ids = await p.evaluate(() => MENU.map(m => m.id));
 ok(!!photos, 'MENU_PHOTOS is bundled');
 const pIds = Object.keys(photos || {});
-ok(pIds.length >= 25, `most dishes have a real photo (${pIds.length}/${ids.length})`);
+ok(pIds.length === ids.length, `every dish has a real photo (${pIds.length}/${ids.length})`);
 ok(pIds.every(id => ids.includes(id)), 'every photo id belongs to a menu');
 ok(pIds.every(id => photos[id] === 'img/menu/' + id + '.jpg'), 'photo paths follow img/menu/<id>.jpg');
 const noPhoto = ids.filter(id => !pIds.includes(id));
 console.log(`   still illustrated only: ${noPhoto.join(', ') || 'none'}`);
 ok(data.badLinks.length === 0, 'all delivery links are https');
-ok(data.linkHosts.every(h => /shopee|grab|gofood/.test(h)), `link hosts: ${data.linkHosts.join(', ')}`);
-console.log(`   menus with no delivery link at all: ${data.noLinks.length ? data.noLinks.join(', ') : 'none'}`);
+ok(data.linkHosts.every(h => /shopee|grab|gofood/.test(h)), `raw dataset hosts: ${data.linkHosts.join(', ')}`);
+
+/* ---------- hanya link yang sudah diperiksa yang dipasang ---------- */
+const links = await p.evaluate(() => (typeof MENU_LINKS === 'undefined' ? null : MENU_LINKS));
+ok(!!links, 'MENU_LINKS is bundled');
+const lIds = Object.keys(links || {});
+const allUrls = Object.values(links || {}).flatMap(v => Object.values(v));
+ok(allUrls.every(u => /^https:\/\/(gofood\.link|app\.grab\.com)\//.test(u)),
+  `only verified hosts are used (${[...new Set(allUrls.map(u => new URL(u).host))].join(', ')})`);
+ok(!allUrls.some(u => /shopee/.test(u)), 'no dead ShopeeFood link survives');
+ok(lIds.length >= 26, `${lIds.length}/${ids.length} menus still have a working link`);
 
 /* ---------- the card actually renders it ---------- */
 await p.evaluate(() => go('home'));
@@ -78,6 +87,7 @@ const card = await p.evaluate(() => {
     meta: c.querySelector('.fc-meta')?.textContent,
     price: c.querySelector('.fc-price')?.textContent,
     links: links.map(a => a.getAttribute('href')),
+    platCount: c.querySelectorAll('.fc-plat a, .fc-plat .off').length,
     off: c.querySelectorAll('.fc-plat .off').length,
     placeholder: c.textContent.includes('Foto menu'),
   };
@@ -89,8 +99,9 @@ ok(card.art, 'illustration still sits behind the photo as fallback');
 ok(!card.placeholder, 'the "Foto menu" placeholder is gone');
 ok(/Rp/.test(card.price), `price rendered: "${card.price}"`);
 ok(card.links.length >= 1, `delivery links are real anchors (${card.links.length})`);
-ok(card.links.every(h => /^https:\/\/(spf\.shopee\.co\.id|app\.grab\.com|gofood\.link)\//.test(h)),
+ok(card.links.every(h => /^https:\/\/(app\.grab\.com|gofood\.link)\//.test(h)),
   `link targets: ${card.links.join(' ')}`);
+ok(card.platCount === 2, `only the two live platforms are offered (${card.platCount})`);
 ok(/±\d+ mnt/.test(card.meta), `eta rendered: "${card.meta}"`);
 await p.screenshot({ path: '/tmp/menu-home.png' });
 

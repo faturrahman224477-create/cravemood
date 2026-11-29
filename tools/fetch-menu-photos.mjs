@@ -169,8 +169,10 @@ for (const m of list) {
 const done = [];
 for (const m of list) {
   const dest = path.join(OUT, m.id + '.jpg');
-  if (!picked.has(m.id)) { console.log(`— ${m.id} (${m.name}): tidak ada foto, pakai ilustrasi`); continue; }
+  /* file yang sudah ada selalu dipakai — termasuk foto yang ditaruh tangan
+     untuk menu yang link-nya tidak menyediakan gambar */
   if (fs.existsSync(dest) && !FORCE) { done.push(m.id); continue; }
+  if (!picked.has(m.id)) { console.log(`— ${m.id} (${m.name}): tidak ada foto, pakai ilustrasi`); continue; }
   const p = picked.get(m.id);
   let buf;
   try { buf = await download(p.url); } catch (e) { console.log(`— ${m.id}: unduh gagal (${e.message})`); continue; }

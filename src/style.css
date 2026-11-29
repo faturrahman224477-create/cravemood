@@ -245,13 +245,19 @@ main{margin-left:var(--nav);min-height:100vh;padding:26px 32px 60px}
 .wheel .seg{position:absolute;inset:0;pointer-events:none;font:700 .82rem/1.14 Fredoka;color:#3a2142;letter-spacing:-.1px}
 .wheel .seg span{position:absolute;width:102px;margin:0;text-align:center;white-space:normal;word-break:break-word;
   transform:translate(-50%,-50%);text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 6px rgba(255,255,255,.55)}
+/* foto asli tiap potongan roda: bulatan dengan cincin putih supaya tetap
+   terbaca di atas warna segmen yang pastel */
+.wheel .seg span img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;margin:0 auto;
+  background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 2px 7px rgba(58,33,66,.2)}
+.popwheel .seg span img{width:34px;height:34px}
 .pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
 .hub{position:absolute;width:64px;height:64px;border-radius:50%;background:var(--sf);display:grid;place-items:center;
   box-shadow:0 6px 16px rgba(122,42,85,.25);z-index:2;border:3px solid var(--pk)}
 .spininfo h2{font-size:1.5rem;letter-spacing:-.4px;margin-bottom:6px}
 .spininfo p{color:var(--mu);font-size:.9rem;margin-bottom:14px}
 .spinres{display:flex;gap:12px;align-items:center;background:var(--cr);border-radius:20px;padding:12px;margin-top:14px;animation:say .45s cubic-bezier(.34,1.56,.64,1)}
-.spinres .pic{width:74px;height:74px;border-radius:16px;display:grid;place-items:center;flex:none}
+.spinres .pic{width:74px;height:74px;border-radius:16px;display:grid;place-items:center;flex:none;overflow:hidden}
+.spinres .pic img,.spinresult .srpic img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .history{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .history span{font:700 .68rem Fredoka;background:var(--sf);border:1px solid var(--ln);border-radius:99px;padding:4px 10px;color:var(--mu)}
 

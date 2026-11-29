@@ -419,6 +419,25 @@ function recList() {
   return list.slice(0, App.cat === 'Semua' ? 3 : 6);
 }
 
+/* satu harga jangan terbaca "Rp 30.000 – 30.000"; dipakai kartu, roda, dan riwayat */
+function priceOf(m) {
+  const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return m.lo === m.hi ? rp(m.lo) : `${rp(m.lo)} – ${hi}`;
+}
+
+/* foto produk asli untuk sebuah menu (kosong kalau belum ada) */
+function menuShot(id) {
+  return (typeof MENU_PHOTOS !== 'undefined' && MENU_PHOTOS[id]) || '';
+}
+
+/* isi satu potongan roda: foto aslinya, dan hanya kalau tidak ada foto
+   baru jatuh ke emoji — emoji per jenis makanan sering salah piring
+   (Lumpia Sayur tampil sebagai udang) */
+function segPic(m, i) {
+  const s = menuShot(m.id);
+  return s ? `<img src="${esc(s)}" alt="" loading="lazy" decoding="async">` : foodEmoji(m, i);
+}
+
 function renderRecs() {
   const box = $('#recs'); if (!box) return;
   const list = recList();
@@ -433,17 +452,16 @@ function renderRecs() {
     const q = App.cart[m.id] || 0;
     const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : t('tag_fit'));
     const pal = PAL[i % PAL.length];
-    const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    /* a single price should not read "Rp 30.000 – 30.000" */
-    const price = m.lo === m.hi ? rp(m.lo) : `${rp(m.lo)} – ${hi}`;
+    const price = priceOf(m);
     const eta = m.eta || minsOf(m);
-    /* the delivery deep-links come straight from the dataset; a platform the
-       dataset has no link for is shown greyed out instead of pretending */
-    const ln = m.ln || {};
-    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f'], ['spf', 'ShopeeFood', '#ee4d2d']]
+    /* hanya link yang sudah diperiksa (src/links.js) yang dipasang. ShopeeFood
+       tidak dipakai sama sekali: seluruh deep-link-nya berakhir di halaman 404
+       Shopee. Platform tanpa link tampil redup, bukan tombol yang menipu. */
+    const ln = (typeof MENU_LINKS !== 'undefined' && MENU_LINKS[m.id]) || {};
+    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f']]
       .map(([k, label, col]) => ln[k]
         ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
-        : `<span class="off"><i style="background:${col}"></i>${label}</span>`)
+        : `<span class="off" title="${esc(t('link_na'))}"><i style="background:${col}"></i>${label}</span>`)
       .join('');
     /* foto produk asli dari link pesanan; ilustrasi tetap di belakangnya
        sebagai cadangan kalau file tidak ada atau gagal dimuat (offline, dsb) */
@@ -494,7 +512,7 @@ function renderSpinPop() {
         ${popItems.map((m, i) => {
           const ang = i * seg + seg / 2, rad = (ang - 90) * Math.PI / 180, R = 30;
           const px = 50 + R * Math.cos(rad), py = 50 + R * Math.sin(rad);
-          return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${foodEmoji(m, i)}</span></div>`;
+          return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${segPic(m, i)}</span></div>`;
         }).join('')}
         <div class="hub">${cimo(App.mood, 42)}</div>
       </div>
@@ -528,11 +546,11 @@ function spinPopGo() {
     SFX.play('success');
     const q = App.cart[pick.id] || 0;
     if (res) res.innerHTML = `<div class="spinresult">
-      <div class="srpic">${art(pick.art, 46)}</div>
+      <div class="srpic">${menuShot(pick.id) ? `<img src="${esc(menuShot(pick.id))}" alt="">` : art(pick.art, 46)}</div>
       <div style="flex:1;min-width:0">
         <b>${esc(pick.name)}</b>
         <small>${esc(pick.stall)} · ${distOf(pick).toFixed(1).replace('.', ',')} km</small>
-        <strong>${rp(pick.lo)} – ${rp(pick.hi)}</strong>
+        <strong>${priceOf(pick)}</strong>
       </div>
     </div>
     <div class="srbtns">
@@ -569,7 +587,7 @@ function viewSpin() {
           ${items.map((m, i) => {
             const ang = i * seg + seg / 2, rad = (ang - 90) * Math.PI / 180, R = 29;
             const px = 50 + R * Math.cos(rad), py = 50 + R * Math.sin(rad);
-            return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${foodEmoji(m, i)}</span></div>`;
+            return `<div class="seg"><span style="left:${px.toFixed(2)}%;top:${py.toFixed(2)}%">${segPic(m, i)}</span></div>`;
           }).join('')}
           <div class="hub" style="left:calc(50% - 32px);top:calc(50% - 32px)">${cimo(App.mood, 52)}</div>
         </div>
@@ -621,7 +639,7 @@ function renderSpinResult(m) {
   const box = $('#spinResult'); if (!box) return;
   const q = App.cart[m.id] || 0;
   box.innerHTML = `<div class="spinres">
-    <div class="pic" style="background:linear-gradient(135deg,${MOODC[m.moods[0]][0]}66,${MOODC[m.moods[0]][1]}44)">${art(m.art, 58)}</div>
+    <div class="pic" style="background:linear-gradient(135deg,${MOODC[m.moods[0]][0]}66,${MOODC[m.moods[0]][1]}44)">${menuShot(m.id) ? `<img src="${esc(menuShot(m.id))}" alt="">` : art(m.art, 58)}</div>
     <div style="flex:1;min-width:0">
       <b style="font:700 .95rem Fredoka;display:block">${esc(m.name)}</b>
       <small class="muted" style="font-size:.72rem;font-weight:700">${esc(m.stall)} · ${distOf(m).toFixed(1).replace('.', ',')} km</small>

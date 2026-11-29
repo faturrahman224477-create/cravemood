@@ -44,7 +44,7 @@ Masuk ke console dengan kunci admin — default **`cimo2026`** (ubah lewat env `
 | F3 | Bahasa Indonesia, Inggris, Mandarin, Hindi | 4 bahasa untuk seluruh UI + balasan chat + suara. |
 | F4 | Cimo Live Chat ala Siri | Chat layar penuh, indikator mengetik, quick reply, mikrofon (Web Speech API), tombol speaker, balasan dibacakan. |
 | F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Panah **‹ ›** di atas kalender menelusuri bulan-bulan sebelumnya (tidak bisa ke masa depan); statistik, grafik batang, dan kartu share ikut bulan yang sedang dibuka. Tombol *Bagikan recap* membuka dua pilihan kartu 4:5 (1080×1350): **Emosi hari ini** (mood + rekomendasi) dan **Kalender** (bulan yang sedang dilihat). |
-| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan **foto produk asli** (diambil dari link GoFood/Grab-nya, 26 dari 28 menu), nama toko + area, perkiraan jarak, dan rentang harga. Tiga tombol pesan (GoFood/GrabFood/ShopeeFood) hanya aktif kalau dataset punya link-nya — yang tidak ada tampil redup, bukan link palsu. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
+| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan **foto produk asli** (28/28 menu), nama toko + area, perkiraan jarak, dan rentang harga. Tombol pesan hanya muncul untuk link yang sudah diperiksa: **GoFood** 13 dan **GrabFood** 23 menu; ShopeeFood dibuang karena seluruh deep-link-nya berakhir di halaman 404. Platform tanpa link tampil redup, bukan tombol yang menipu. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
 
 ---
 
@@ -60,6 +60,7 @@ src/
   mascot.js           Cimo SVG (7 mood + kostum) & ilustrasi makanan
   food.js             ilustrasi makanan: 6 palet × 10 bentuk, digambar sebagai SVG
   photos.js           peta id menu → img/menu/<id>.jpg (dibuat otomatis, jangan diedit)
+  links.js            peta id menu → link pesan yang sudah diperiksa (dibuat otomatis)
   data.js             7 jalan, 28 menu, 6 mood, i18n 4 bahasa, kalimat per mood
   db.js               lapisan database (remote API / localStorage)
   voice.js            5 profil suara + prosodi per mood + Web Audio SFX
@@ -181,6 +182,20 @@ node tools/fetch-menu-photos.mjs --force  # ambil ulang semua
 Foto disimpan lokal (bukan hotlink ke CDN mereka) supaya tidak mati kalau URL berubah, dan
 `<img onerror="this.remove()">` membuat ilustrasi SVG di belakangnya muncul lagi kalau file hilang
 atau perangkat offline.
+
+**Link pesanan.** Deep-link dari dataset tidak semuanya masih hidup, jadi diperiksa dulu sebelum
+dipasang (`node tools/verify-links.mjs` → `src/links.js`):
+
+| Platform | Hasil pemeriksaan | Dipakai? |
+|---|---|---|
+| GoFood | halaman produk hidup, tapi judulnya kadang bukan menu itu ("Martabak Telur" → "Ayam Original") | hanya kalau judulnya cocok (13 menu) |
+| GrabFood | link aplikasi sah; 403 dari server ini hanya blokir IP pusat data | ya (23 menu) |
+| ShopeeFood | **semua 28** berakhir di `shopee.co.id/now-food/dish/…` → "404 It looks like something is missing!" | tidak sama sekali |
+
+Judul GoFood dicocokkan dengan nama menu (ambang 50%), dan satu link yang dipakai beberapa menu
+hanya diberikan ke menu yang paling cocok — kalau tidak, delapan menu akan membuka satu produk
+yang sama. Pencarian GoFood **tidak** dipakai sebagai pengganti: URL-nya selalu jatuh ke Jakarta,
+bukan Makassar.
 
 **Suara.** Cimo memakai klip yang sudah dirender (bukan `SpeechSynthesis`), supaya suaranya
 sama di semua perangkat. Setiap bahasa punya paketnya sendiri:
