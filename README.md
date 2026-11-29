@@ -44,7 +44,7 @@ Masuk ke console dengan kunci admin — default **`cimo2026`** (ubah lewat env `
 | F3 | Bahasa Indonesia, Inggris, Mandarin, Hindi | 4 bahasa untuk seluruh UI + balasan chat + suara. |
 | F4 | Cimo Live Chat ala Siri | Chat layar penuh, indikator mengetik, quick reply, mikrofon (Web Speech API), tombol speaker, balasan dibacakan. |
 | F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Panah **‹ ›** di atas kalender menelusuri bulan-bulan sebelumnya (tidak bisa ke masa depan); statistik, grafik batang, dan kartu share ikut bulan yang sedang dibuka. Tombol *Bagikan recap* membuka dua pilihan kartu 4:5 (1080×1350): **Emosi hari ini** (mood + rekomendasi) dan **Kalender** (bulan yang sedang dilihat). |
-| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan ilustrasi (SVG lokal, tanpa file gambar), nama toko + area, perkiraan jarak, dan rentang harga. Tiga tombol pesan (GoFood/GrabFood/ShopeeFood) hanya aktif kalau dataset punya link-nya — yang tidak ada tampil redup, bukan link palsu. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
+| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan **foto produk asli** (diambil dari link GoFood/Grab-nya, 26 dari 28 menu), nama toko + area, perkiraan jarak, dan rentang harga. Tiga tombol pesan (GoFood/GrabFood/ShopeeFood) hanya aktif kalau dataset punya link-nya — yang tidak ada tampil redup, bukan link palsu. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
 
 ---
 
@@ -59,6 +59,7 @@ src/
   style.css           design system dari mockup
   mascot.js           Cimo SVG (7 mood + kostum) & ilustrasi makanan
   food.js             ilustrasi makanan: 6 palet × 10 bentuk, digambar sebagai SVG
+  photos.js           peta id menu → img/menu/<id>.jpg (dibuat otomatis, jangan diedit)
   data.js             7 jalan, 28 menu, 6 mood, i18n 4 bahasa, kalimat per mood
   db.js               lapisan database (remote API / localStorage)
   voice.js            5 profil suara + prosodi per mood + Web Audio SFX
@@ -66,6 +67,7 @@ src/
   app.js              router, view, keranjang, spinner, share, install PWA
   dev.js              console: tabel database, statistik, konfigurasi AI
 build.mjs             gabungkan src/* → index.html + dev.html
+img/menu/*.jpg        foto produk asli 720×405 (diambil dari link pesanan)
 server/server.js      API + database + proxy AI (Node, tanpa dependensi)
 db/schema.sql         skema PostgreSQL/Supabase
 db/seed.json          contoh isi database
@@ -155,6 +157,30 @@ set `window.CRAVEMOOD_API = 'https://api-kamu.example.com'` sebelum script utama
 ---
 
 ## 6. Catatan teknis
+
+**Foto menu.** `DATASET (1).xlsx` tidak punya kolom gambar — `url_tujuan`-nya deep-link ke
+aplikasi pesan. Jadi foto diambil dari halaman yang dituju link itu:
+
+| Sumber | Yang didapat |
+|---|---|
+| `gofood.link/a/…` | `<meta og:image>` = foto **produk** itu sendiri, plus `og:title` |
+| `app.grab.com/s/…` | `og_image` di query redirect = foto toko |
+| `spf.shopee.co.id/…` | tidak ada — halaman Shopee murni JavaScript |
+
+Jebakannya: 12 menu memakai link GoFood yang sama (`VfmYteW` dipakai 8 menu). Kalau asal ambil,
+delapan menu akan menampilkan satu foto yang sama. Karena itu satu URL hanya diberikan ke menu
+yang namanya cocok dengan `og:title`; sisanya jatuh ke foto toko Grab. Foto yang kembar (sha1
+sama) ditolak. Hasilnya 26/28 menu punya foto; **Nasi Goreng Paru** dan **Barongko Pisang Kukus**
+tetap memakai ilustrasi karena link-nya hanya ShopeeFood.
+
+```bash
+node tools/fetch-menu-photos.mjs          # unduh + kompres ke img/menu/
+node tools/fetch-menu-photos.mjs --force  # ambil ulang semua
+```
+
+Foto disimpan lokal (bukan hotlink ke CDN mereka) supaya tidak mati kalau URL berubah, dan
+`<img onerror="this.remove()">` membuat ilustrasi SVG di belakangnya muncul lagi kalau file hilang
+atau perangkat offline.
 
 **Suara.** Cimo memakai klip yang sudah dirender (bukan `SpeechSynthesis`), supaya suaranya
 sama di semua perangkat. Setiap bahasa punya paketnya sendiri:

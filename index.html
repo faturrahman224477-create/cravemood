@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1795957863818">
+<meta name="build" content="1795960676038">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -1290,8 +1290,11 @@ body{
 .fc-badge{background:rgba(255,255,255,.78);color:var(--ci,#8a5a2a);border-radius:99px;
   padding:4px 11px;font:600 .68rem Fredoka}
 .fc-slot{border-radius:16px;background:rgba(255,255,255,.55);padding:8px;display:flex;flex-direction:column;gap:6px}
-.fc-photo{border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:168px;line-height:0;background:#fff}
+.fc-photo{border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:168px;line-height:0;background:#fff;position:relative}
 .fc-art{width:100%;height:100%;display:block}
+/* foto produk asli menimpa ilustrasi; kalau file hilang, img dibuang dan
+   ilustrasi di belakangnya otomatis terlihat lagi */
+.fc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1}
 .fc-ico{width:24px;height:24px;fill:none;stroke:rgba(58,33,66,.45);stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
 .fc-plat{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:1px}
@@ -1914,6 +1917,39 @@ function foodArt(kind, tone, label) {
     <g transform="translate(100 15) scale(.85) translate(-100 -15)">${shape(t)}</g>
   </svg>`;
 }
+
+
+/* dibuat oleh tools/fetch-menu-photos.mjs — jangan diedit tangan
+   Foto produk asli dari link GoFood/Grab. Menu yang tidak punya foto tetap
+   memakai ilustrasi SVG di src/food.js. */
+const MENU_PHOTOS = {
+  "espijo": "img/menu/espijo.jpg",
+  "saladbuah": "img/menu/saladbuah.jpg",
+  "lumpia": "img/menu/lumpia.jpg",
+  "martabak": "img/menu/martabak.jpg",
+  "rujakbuah": "img/menu/rujakbuah.jpg",
+  "gadogado": "img/menu/gadogado.jpg",
+  "pecel": "img/menu/pecel.jpg",
+  "ikanbakar": "img/menu/ikanbakar.jpg",
+  "ayambakar": "img/menu/ayambakar.jpg",
+  "saladsayur": "img/menu/saladsayur.jpg",
+  "buahpotong": "img/menu/buahpotong.jpg",
+  "dimsum": "img/menu/dimsum.jpg",
+  "tahuisi": "img/menu/tahuisi.jpg",
+  "coto": "img/menu/coto.jpg",
+  "saudara": "img/menu/saudara.jpg",
+  "sopubi": "img/menu/sopubi.jpg",
+  "nasgormerah": "img/menu/nasgormerah.jpg",
+  "naskuning": "img/menu/naskuning.jpg",
+  "katirisala": "img/menu/katirisala.jpg",
+  "tahucrispy": "img/menu/tahucrispy.jpg",
+  "asinan": "img/menu/asinan.jpg",
+  "mietiti": "img/menu/mietiti.jpg",
+  "kapurung": "img/menu/kapurung.jpg",
+  "nasdarcrispy": "img/menu/nasdarcrispy.jpg",
+  "baksokakar": "img/menu/baksokakar.jpg",
+  "palekko": "img/menu/palekko.jpg"
+};
 
 
 /* ===== data: streets, menu, moods, i18n ===== */
@@ -4787,10 +4823,16 @@ function renderRecs() {
         ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
         : `<span class="off"><i style="background:${col}"></i>${label}</span>`)
       .join('');
+    /* foto produk asli dari link pesanan; ilustrasi tetap di belakangnya
+       sebagai cadangan kalau file tidak ada atau gagal dimuat (offline, dsb) */
+    const photo = (typeof MENU_PHOTOS !== 'undefined' && MENU_PHOTOS[m.id]) || '';
+    const shot = photo
+      ? `<img class="fc-img" src="${esc(photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" onerror="this.remove()">`
+      : '';
     return `<article class="pickcard fcard" style="--cb:${pal.bg};--ci:${pal.ink}">
       <div class="fc-top"><span class="fc-badge">${lbl}</span></div>
       <div class="fc-slot">
-        <div class="fc-photo">${foodArt(m.art, m.tone, m.name)}</div>
+        <div class="fc-photo${photo ? ' has-shot' : ''}">${shot}${foodArt(m.art, m.tone, m.name)}</div>
         <div class="fc-plat">${plat}</div>
       </div>
       <b class="fc-name">${esc(m.name)}</b>

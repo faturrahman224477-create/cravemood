@@ -39,6 +39,17 @@ ok(data.dupStallMenu === 0, `no duplicate dish at the same store (${data.dupStal
 ok(data.dupNames.length === 0, `no duplicate dish names (${data.dupNames.join(', ') || 'none'})`);
 ok(data.badPrice.length === 0, `every price is a real range (${data.badPrice.join(', ') || 'ok'})`);
 ok(data.noArt.length === 0, `every dish has an illustration (${data.noArt.join(', ') || 'ok'})`);
+
+/* ---------- foto produk asli ---------- */
+const photos = await p.evaluate(() => (typeof MENU_PHOTOS === 'undefined' ? null : MENU_PHOTOS));
+const ids = await p.evaluate(() => MENU.map(m => m.id));
+ok(!!photos, 'MENU_PHOTOS is bundled');
+const pIds = Object.keys(photos || {});
+ok(pIds.length >= 25, `most dishes have a real photo (${pIds.length}/${ids.length})`);
+ok(pIds.every(id => ids.includes(id)), 'every photo id belongs to a menu');
+ok(pIds.every(id => photos[id] === 'img/menu/' + id + '.jpg'), 'photo paths follow img/menu/<id>.jpg');
+const noPhoto = ids.filter(id => !pIds.includes(id));
+console.log(`   still illustrated only: ${noPhoto.join(', ') || 'none'}`);
 ok(data.badLinks.length === 0, 'all delivery links are https');
 ok(data.linkHosts.every(h => /shopee|grab|gofood/.test(h)), `link hosts: ${data.linkHosts.join(', ')}`);
 console.log(`   menus with no delivery link at all: ${data.noLinks.length ? data.noLinks.join(', ') : 'none'}`);
@@ -54,11 +65,15 @@ const card = await p.evaluate(() => {
   const c = document.querySelector('#recs .pickcard');
   if (!c) return null;
   const svg = c.querySelector('.fc-photo svg.fc-art');
+  const img = c.querySelector('.fc-photo img.fc-img');
   const links = [...c.querySelectorAll('.fc-plat a')];
   return {
     art: !!svg,
     artBox: svg ? Math.round(svg.getBoundingClientRect().width) : 0,
     artShapes: svg ? svg.querySelectorAll('path,circle,rect,ellipse').length : 0,
+    photo: img ? img.getAttribute('src') : '',
+    photoW: img ? img.naturalWidth : 0,
+    photoBox: img ? Math.round(img.getBoundingClientRect().width) : 0,
     name: c.querySelector('.fc-name')?.textContent,
     meta: c.querySelector('.fc-meta')?.textContent,
     price: c.querySelector('.fc-price')?.textContent,
@@ -67,8 +82,10 @@ const card = await p.evaluate(() => {
     placeholder: c.textContent.includes('Foto menu'),
   };
 });
-ok(card.art, 'card shows a drawn illustration');
-ok(card.artBox > 80, `illustration is a real tile (${card.artBox}px wide, ${card.artShapes} shapes)`);
+/* foto produk asli: harus benar-benar termuat (naturalWidth > 0), bukan cuma tag img */
+ok(/^img\/menu\/[a-z]+\.jpg$/.test(card.photo), `card shows the real product photo (${card.photo || 'none'})`);
+ok(card.photoW >= 600, `photo actually decoded (${card.photoW}px wide, shown at ${card.photoBox}px)`);
+ok(card.art, 'illustration still sits behind the photo as fallback');
 ok(!card.placeholder, 'the "Foto menu" placeholder is gone');
 ok(/Rp/.test(card.price), `price rendered: "${card.price}"`);
 ok(card.links.length >= 1, `delivery links are real anchors (${card.links.length})`);

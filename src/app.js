@@ -445,10 +445,16 @@ function renderRecs() {
         ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
         : `<span class="off"><i style="background:${col}"></i>${label}</span>`)
       .join('');
+    /* foto produk asli dari link pesanan; ilustrasi tetap di belakangnya
+       sebagai cadangan kalau file tidak ada atau gagal dimuat (offline, dsb) */
+    const photo = (typeof MENU_PHOTOS !== 'undefined' && MENU_PHOTOS[m.id]) || '';
+    const shot = photo
+      ? `<img class="fc-img" src="${esc(photo)}" alt="${esc(m.name)}" loading="lazy" decoding="async" onerror="this.remove()">`
+      : '';
     return `<article class="pickcard fcard" style="--cb:${pal.bg};--ci:${pal.ink}">
       <div class="fc-top"><span class="fc-badge">${lbl}</span></div>
       <div class="fc-slot">
-        <div class="fc-photo">${foodArt(m.art, m.tone, m.name)}</div>
+        <div class="fc-photo${photo ? ' has-shot' : ''}">${shot}${foodArt(m.art, m.tone, m.name)}</div>
         <div class="fc-plat">${plat}</div>
       </div>
       <b class="fc-name">${esc(m.name)}</b>

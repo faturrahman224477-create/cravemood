@@ -13,7 +13,8 @@
     "voice:check": "node tools/check-voice-lang.mjs",
     "check:recap": "node tools/check-recap-voice.mjs",
     "check:months": "node tools/check-recap-months.mjs",
-    "check:menu": "node tools/check-menu.mjs"
+    "check:menu": "node tools/check-menu.mjs",
+    "photos": "node tools/fetch-menu-photos.mjs"
   },
   "engines": {
     "node": ">=18"
