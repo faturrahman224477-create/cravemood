@@ -44,7 +44,7 @@ Masuk ke console dengan kunci admin — default **`cimo2026`** (ubah lewat env `
 | F3 | Bahasa Indonesia, Inggris, Mandarin, Hindi | 4 bahasa untuk seluruh UI + balasan chat + suara. |
 | F4 | Cimo Live Chat ala Siri | Chat layar penuh, indikator mengetik, quick reply, mikrofon (Web Speech API), tombol speaker, balasan dibacakan. |
 | F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Panah **‹ ›** di atas kalender menelusuri bulan-bulan sebelumnya (tidak bisa ke masa depan); statistik, grafik batang, dan kartu share ikut bulan yang sedang dibuka. Tombol *Bagikan recap* membuka dua pilihan kartu 4:5 (1080×1350): **Emosi hari ini** (mood + rekomendasi) dan **Kalender** (bulan yang sedang dilihat). |
-| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan **foto produk asli** (28/28 menu), nama toko + area, perkiraan jarak, dan rentang harga. Tombol pesan hanya muncul untuk link yang sudah diperiksa: **GoFood** 13 dan **GrabFood** 23 menu; ShopeeFood dibuang karena seluruh deep-link-nya berakhir di halaman 404. Platform tanpa link tampil redup, bukan tombol yang menipu. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
+| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan **foto produk asli** (28/28 menu), nama toko + area, perkiraan jarak, dan rentang harga. Tombol pesan memakai **link persis dari dataset** — termasuk ShopeeFood, karena tautan itu sumber komisi afiliasi. Platform yang memang tidak punya link di dataset tampil redup. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
 
 ---
 
@@ -183,19 +183,21 @@ Foto disimpan lokal (bukan hotlink ke CDN mereka) supaya tidak mati kalau URL be
 `<img onerror="this.remove()">` membuat ilustrasi SVG di belakangnya muncul lagi kalau file hilang
 atau perangkat offline.
 
-**Link pesanan.** Deep-link dari dataset tidak semuanya masih hidup, jadi diperiksa dulu sebelum
-dipasang (`node tools/verify-links.mjs` → `src/links.js`):
+**Link pesanan = komisi afiliasi.** Semua URL dipakai **persis apa adanya** dari `DATASET (1).xlsx`,
+termasuk 28 tautan `spf.shopee.co.id/*` yang menjadi sumber komisi. Tidak ada filter, rewrite, atau
+penggantian dengan link pencarian. Hasil audit 29 Nov 2026:
 
-| Platform | Hasil pemeriksaan | Dipakai? |
-|---|---|---|
-| GoFood | halaman produk hidup, tapi judulnya kadang bukan menu itu ("Martabak Telur" → "Ayam Original") | hanya kalau judulnya cocok (13 menu) |
-| GrabFood | link aplikasi sah; 403 dari server ini hanya blokir IP pusat data | ya (23 menu) |
-| ShopeeFood | **semua 28** berakhir di `shopee.co.id/now-food/dish/…` → "404 It looks like something is missing!" | tidak sama sekali |
+- 28 menu unik (dataset punya 29 blok — "Lumpia Sayur" diduplikat dengan harga GoFood berbeda).
+- 28 × 3 = 84 slot link; **0 perbedaan** antara `src/data.js` dan dataset (termasuk yang kosong).
+- 28 ShopeeFood, 23 GoFood, 23 GrabFood; 8 sel kosong dan 1 sel bertanda `-` sengaja tidak dipasang.
+- Baris 39 dataset bertanda `grabfood` tapi isinya URL GoFood — tetap dibaca sebagai GoFood agar
+  tombol GrabFood tidak membuka halaman GoFood.
 
-Judul GoFood dicocokkan dengan nama menu (ambang 50%), dan satu link yang dipakai beberapa menu
-hanya diberikan ke menu yang paling cocok — kalau tidak, delapan menu akan membuka satu produk
-yang sama. Pencarian GoFood **tidak** dipakai sebagai pengganti: URL-nya selalu jatuh ke Jakarta,
-bukan Makassar.
+Catatan: membuka `spf.shopee.co.id/*` di **browser desktop** bisa menampilkan halaman 404 Shopee
+karena halaman menu web-nya sudah dicabut; tautan afiliasinya sendiri sengaja dipertahankan.
+
+**Harga.** Rentang dihitung dari semua harga valid di dataset per menu. 34 sel berisi nomor urut
+baris Excel (11, 12, 17, 48, 90…), dua `0`, dan satu teks `"22.00"` dibuang sebagai sampah data.
 
 **Suara.** Cimo memakai klip yang sudah dirender (bukan `SpeechSynthesis`), supaya suaranya
 sama di semua perangkat. Setiap bahasa punya paketnya sendiri:
@@ -212,12 +214,12 @@ teks yang dinormalkan) dan klipnya. Saat bahasa UI diganti, `Voice.set('lang', �
 bahasa itu, dan Cimo langsung mengucapkan satu kalimat konfirmasi (`f_langok.mp3`) dalam bahasa
 baru — jadi pergantiannya terdengar, bukan cuma terlihat di teks.
 
-Nama makanan juga dirender per bahasa dengan suara paket itu sendiri. Sebelumnya klip nama
-makanan dipinjam dari paket Indonesia, jadi satu kalimat berganti timbre di tengah ("...something
-warm and soupy, [suara Indonesia] Coto Makassar, maybe") — terdengar seperti Cimo belum benar-benar
-pindah bahasa. Sekarang satu kalimat = satu suara.
+Klip nama makanan (`d_*.mp3`) masih disimpan per bahasa, tapi **tidak lagi disisipkan ke kalimat
+mood**: bubble dan suaranya sekarang berakhir di "Ada menu buat kamu di bawah", karena kartu di
+bawahnya sudah menampilkan nama + foto menu itu. `speakMood()` memainkan dua klip (`m_*_pre` +
+`m_*_post`) dengan jeda satu kalimat, bukan tiga klip.
 
-Pengecualiannya paket Indonesia: nama makanan tetap dibaca `ms-MY-YasminNeural` (lihat
+Pengecualiannya paket Indonesia: klip nama makanan tetap dibaca `ms-MY-YasminNeural` (lihat
 `dishVoice` di `lines.json`), karena pelafalan nama Bugis–Makassar paling tepat di suara Melayu.
 Generator memakai `DISH_VOICE`/`DISH_RATE`/`DISH_PITCH` untuk setiap entri `d_*.mp3`, jadi
 menjalankan ulang paket Indonesia tidak akan menimpanya dengan suara Emma.

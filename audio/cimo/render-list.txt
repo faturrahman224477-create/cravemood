@@ -101,13 +101,14 @@ c_a3dd2493270d.mp3	Aku belum yakin nangkep maksudnya. Coba cerita satu kalimat l
 c_33f85455b072.mp3	Hmm, aku pengen ngerti beneran. Bagian mana yang paling pengen kamu omongin?
 c_bfe4b16019b9.mp3	Oke, aku dengerin. Lanjut aja, nggak usah rapi.
 c_3963dcc00460.mp3	Aku cimo aku bantu pilihin makanan sesuai perasaanmu hari ini
-m_senang_pre.mp3	Wah, kamu lagi senang ya! Coba yang manis dan segar,
-m_senang_post.mp3	bisa jadi pilihan.
-m_sedih_pre.mp3	Kamu lagi sedih ya? Peluk dulu. Coba yang hangat dan berkuah,
-m_sedih_post.mp3	misalnya.
-m_marah_pre.mp3	Kamu lagi kesal ya? Tarik napas dulu. Coba yang pedas biar lega,
-m_marah_post.mp3	salah satunya.
-m_bingung_pre.mp3	Bingung mau makan apa? Aku pilihin yang aman, mulai dari
+m_senang_pre.mp3	Wah, kamu lagi senang ya! Coba yang manis dan segar.
+m_senang_post.mp3	Ada menu buat kamu di bawah.
+m_sedih_pre.mp3	Kamu lagi sedih ya? Peluk dulu. Coba yang hangat dan berkuah.
+m_sedih_post.mp3	Ada menu buat kamu di bawah.
+m_marah_pre.mp3	Kamu lagi kesal ya? Tarik napas dulu. Coba yang pedas biar lega.
+m_marah_post.mp3	Ada menu buat kamu di bawah.
+m_bingung_pre.mp3	Bingung mau makan apa? Aku pilihin yang aman.
+m_bingung_post.mp3	Ada menu buat kamu di bawah.
 f_greet.mp3	Hai, aku Cimo. Lagi mood apa hari ini?
 f_preview.mp3	Hai, aku Cimo. Kalau kamu lagi capek, cerita aja. Aku dengerin sampai selesai.
 f_added.mp3	Sudah masuk keranjang.

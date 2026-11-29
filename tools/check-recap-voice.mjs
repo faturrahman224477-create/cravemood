@@ -165,10 +165,9 @@ for (const lang of ['id', 'en', 'zh', 'hi']) {
   const greetOk = greetPlayed[0] === dir + greet.greet ||
     (lang === 'id' && audioReqs.indexOf(dir + greet.greet) > -1);
   ok(greetOk, `${lang}: greeting uses ${dir}${greet.greet}${greetPlayed.length ? '' : ' (cached from boot)'}`);
-  ok(moodPlayed.length >= 2, `${lang}: mood sentence plays ${moodPlayed.length} clips (${moodPlayed.join(' + ')})`);
+  ok(moodPlayed.length === 2, `${lang}: mood sentence plays 2 clips, no dish name (${moodPlayed.join(' + ')})`);
   ok(moodPlayed.every(u => u.startsWith(dir)), `${lang}: every mood clip comes from ${dir}`);
-  ok(moodPlayed.includes(dir + 'd_' + dish + '.mp3'),
-    `${lang}: dish name "${dish}" has its own clip (${dir}d_${dish}.mp3)`);
+  ok(moodPlayed.every(u => u.includes('/m_')), `${lang}: no dish-name clip is inserted into the mood sentence`);
 }
 const distinct = new Set(['id', 'en', 'zh', 'hi'].map(l => (packs[l].greetPlayed[0] || l)));
 ok(distinct.size === 4, `each language plays its own pack (${[...distinct].join(' | ')})`);

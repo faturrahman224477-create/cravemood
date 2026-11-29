@@ -9,7 +9,8 @@
       "post": "m_senang_post.mp3"
     },
     "sedih": {
-      "pre": "m_sedih_pre.mp3"
+      "pre": "m_sedih_pre.mp3",
+      "post": "m_sedih_post.mp3"
     },
     "marah": {
       "pre": "m_marah_pre.mp3",

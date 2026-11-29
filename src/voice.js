@@ -558,14 +558,13 @@ const Voice = (() => {
       const L = S.lang;
       const p = await getPack(L);
       const lines = p.lines;
-      /* three-clip join: mood lead-in + dish name + mood tail. The dish clip is
-         rendered with a native Indonesian voice (see lines.dishVoice) and shared
-         by every pack, so names like "Sop Konro" keep their Indonesian phonemes
-         inside an English, Chinese or Hindi sentence too. */
+      /* two-clip join: lead-in + "ada menu buat kamu di bawah". The dish name is
+         deliberately not spoken — the cards right below already show it, and
+         naming it here made the bubble repeat what the eye just read.
+         `dishId` stays in the signature so callers do not have to change. */
       if (lines && lines.moods && lines.moods[mood]) {
         const mm = lines.moods[mood], segs = [];
         if (mm.pre) segs.push(mm.pre);
-        if (dishId && lines.dishes && lines.dishes[dishId]) segs.push(lines.dishes[dishId]);
         if (mm.post) segs.push(mm.post);
         if (segs.length) {
           stop();
@@ -574,9 +573,8 @@ const Voice = (() => {
           for (let i = 0; i < segs.length; i++) {
             if (my !== token || !enabled) break;
             await playClip(segs[i], L);
-            /* a short comma-length breath, not a full stop: the three clips
-               must read as one sentence, not as three separate lines */
-            if (my === token && i < segs.length - 1) await new Promise(r => setTimeout(r, 85));
+            /* a sentence gap, not a comma breath: these are two full sentences */
+            if (my === token && i < segs.length - 1) await new Promise(r => setTimeout(r, 160));
           }
           if (my === token) speaking = false;
           return;

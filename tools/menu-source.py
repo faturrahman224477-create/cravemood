@@ -15,10 +15,10 @@ Run it to print the `MENU` block, then paste the result into src/data.js.
 """
 from collections import Counter
 D = [
- ("espijo","Es Pisang Ijo","Warung Gerobak HIJAU",-5.1512,119.4520,30000,32000,"dessert",2,["senang"],
+ ("espijo","Es Pisang Ijo","Warung Gerobak HIJAU",-5.1512,119.4520,29999,32000,"dessert",2,["senang"],
   "Pisang raja, tepung beras, santan, dan gula pasir.",
   "https://gofood.link/a/EiCWkaN","https://app.grab.com/s/glBAVFMf","https://spf.shopee.co.id/BUruosVaV"),
- ("saladbuah","Salad Buah","Asinan Buah ADR",-5.1465,119.4472,27000,27000,"fruit",1,["senang"],
+ ("saladbuah","Salad Buah","Asinan Buah ADR",-5.1465,119.4472,13000,27000,"fruit",1,["senang"],
   "Pepaya, melon, semangka, apel, pir, dengan keju dan mayones.",
   "https://gofood.link/a/BVjyXao","https://app.grab.com/s/eFXVRzKf","https://spf.shopee.co.id/20xOfqyHXD"),
  ("lumpia","Lumpia Sayur","Risolta",-5.1765,119.4392,9000,10500,"snack",0,["bingung"],
@@ -33,7 +33,7 @@ D = [
  ("gadogado","Gado-gado","Soto Ayam Lamongan Adhyaksa",-5.1592,119.4392,18000,18000,"salad",2,["sedih"],
   "Sayur rebus dengan siraman bumbu kacang.",
   "https://gofood.link/a/yE8Y6MW","https://app.grab.com/s/J67wIovz","https://spf.shopee.co.id/60TXSmw3dO"),
- ("pecel","Pecel Sayur","Arrumy Cathering Topaz",-5.1572,119.4425,11400,11400,"salad",3,["sedih"],
+ ("pecel","Pecel Sayur","Arrumy Cathering Topaz",-5.1572,119.4425,11400,21000,"salad",3,["sedih"],
   "Sayur, telur, dan kerupuk dengan bumbu pecel.",
   "https://gofood.link/a/VfkcFdh",None,"https://spf.shopee.co.id/8fUIeOLXTn"),
  ("ikanbakar","Ikan Bakar + Lalapan","Ikan Nila Goreng Sulawesi",-5.1608,119.4342,26600,35000,"grill",4,["sedih"],
@@ -48,7 +48,7 @@ D = [
  ("buahpotong","Buah Potong","Buah Habibi Fresh",-5.1552,119.4285,22500,26000,"fruit",3,["senang"],
   "Buah potong segar, mis. nanas mengkal 650 ml.",
   "https://gofood.link/a/L5vzXzA","https://app.grab.com/s/IB1sotA5","https://spf.shopee.co.id/2gD5uFKLSc"),
- ("dimsum","Dimsum","Dimsum Badass",-5.1548,119.4378,31350,34000,"dumpling",0,["bingung"],
+ ("dimsum","Dimsum","Dimsum Badas",-5.1548,119.4378,31350,34000,"dumpling",0,["bingung"],
   "Olahan ayam dengan saus mentai dan topping parsley, isi 6 pcs.",
   "https://gofood.link/a/UYVPtrA",None,"https://spf.shopee.co.id/2qWVnKpCu0"),
  ("tahuisi","Tahu Isi","Raja Pisang Kipas & Ubi Goreng JK",-5.1508,119.4548,23741,30000,"snack",1,["sedih"],

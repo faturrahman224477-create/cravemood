@@ -17,7 +17,8 @@
       "post": "m_marah_post.mp3"
     },
     "bingung": {
-      "pre": "m_bingung_pre.mp3"
+      "pre": "m_bingung_pre.mp3",
+      "post": "m_bingung_post.mp3"
     }
   },
   "dishes": {

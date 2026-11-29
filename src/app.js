@@ -185,12 +185,13 @@ function applyStaticI18n() {
   $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   $$('[data-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.aria)); });
 }
-/* full sentence Cimo says for a mood, with the top pick baked in */
-function mSay(m, dish) {
+/* full sentence Cimo says for a mood — no dish name: the cards right below
+   already show it, and naming it here just spoils the pick */
+function mSay(m) {
   const bank = MOODSAY[m.k] || MOODSAY.bingung;
   const tpl = bank[App.lang] || bank.id;
   const nm = (App.user && App.user.name) || (App.lang === 'en' ? 'you' : App.lang === 'zh' ? '你' : App.lang === 'hi' ? 'तुम' : 'kamu');
-  return tpl.replace(/\{name\}/g, nm).replace(/\{dish\}/g, dish || mD(m));
+  return tpl.replace(/\{name\}/g, nm);
 }
 
 /* ---------- distance ---------- */
@@ -375,7 +376,7 @@ function viewHome() {
 
   <div class="hero2">
     <div class="bigcimo ${picked ? 'picked' : ''}" id="sayCimo">${cimo(picked ? App.mood : 'def', 208)}</div>
-    <div class="saybubble" id="say" role="status" aria-live="polite">${picked ? esc(mSay(moodObj, (recList()[0] || {}).name)) : esc(ask)}</div>
+    <div class="saybubble" id="say" role="status" aria-live="polite">${picked ? esc(mSay(moodObj)) : esc(ask)}</div>
   </div>
 
   <div class="moodrow" id="moods">
@@ -454,11 +455,11 @@ function renderRecs() {
     const pal = PAL[i % PAL.length];
     const price = priceOf(m);
     const eta = m.eta || minsOf(m);
-    /* hanya link yang sudah diperiksa (src/links.js) yang dipasang. ShopeeFood
-       tidak dipakai sama sekali: seluruh deep-link-nya berakhir di halaman 404
-       Shopee. Platform tanpa link tampil redup, bukan tombol yang menipu. */
-    const ln = (typeof MENU_LINKS !== 'undefined' && MENU_LINKS[m.id]) || {};
-    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f']]
+    /* Link dipakai persis apa adanya dari dataset — kata kuncinya affiliate.
+       Link ShopeeFood adalah tautan komisi: tidak boleh diganti, dipangkas, atau
+       dibuang meski halaman web desktop-nya kadang menampilkan 404. */
+    const ln = m.ln || {};
+    const plat = [['spf', 'ShopeeFood', '#ee4d2d'], ['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f']]
       .map(([k, label, col]) => ln[k]
         ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
         : `<span class="off" title="${esc(t('link_na'))}"><i style="background:${col}"></i>${label}</span>`)
@@ -2421,7 +2422,7 @@ function bindGlobal() {
       const mo = MOODS.find(m => m.k === App.mood);
       if (mo) {
         const top = recList()[0];
-        const line = mSay(mo, top ? top.name : '');
+        const line = mSay(mo);
         const sayEl = $('#say');
         if (sayEl) {
           sayEl.textContent = line;

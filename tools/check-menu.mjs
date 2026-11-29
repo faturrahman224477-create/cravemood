@@ -53,15 +53,31 @@ console.log(`   still illustrated only: ${noPhoto.join(', ') || 'none'}`);
 ok(data.badLinks.length === 0, 'all delivery links are https');
 ok(data.linkHosts.every(h => /shopee|grab|gofood/.test(h)), `raw dataset hosts: ${data.linkHosts.join(', ')}`);
 
-/* ---------- hanya link yang sudah diperiksa yang dipasang ---------- */
-const links = await p.evaluate(() => (typeof MENU_LINKS === 'undefined' ? null : MENU_LINKS));
-ok(!!links, 'MENU_LINKS is bundled');
-const lIds = Object.keys(links || {});
-const allUrls = Object.values(links || {}).flatMap(v => Object.values(v));
-ok(allUrls.every(u => /^https:\/\/(gofood\.link|app\.grab\.com)\//.test(u)),
-  `only verified hosts are used (${[...new Set(allUrls.map(u => new URL(u).host))].join(', ')})`);
-ok(!allUrls.some(u => /shopee/.test(u)), 'no dead ShopeeFood link survives');
-ok(lIds.length >= 26, `${lIds.length}/${ids.length} menus still have a working link`);
+/* ---------- link affiliate: persis dataset, tidak boleh diubah ---------- */
+const rawLinks = await p.evaluate(() => MENU.map(m => ({ id: m.id, ln: m.ln || {} })));
+const allUrls = rawLinks.flatMap(m => Object.values(m.ln));
+ok(allUrls.length === 74, `all ${allUrls.length} dataset links are present`);
+ok(allUrls.every(u => /^https:\/\//.test(u)), 'every link is https');
+ok(allUrls.filter(u => /spf\.shopee\.co\.id/.test(u)).length === 28,
+  'all 28 ShopeeFood affiliate links survive verbatim');
+ok(allUrls.filter(u => /gofood\.link/.test(u)).length === 23, 'all 23 GoFood links survive');
+ok(allUrls.filter(u => /app\.grab\.com/.test(u)).length === 23, 'all 23 GrabFood links survive');
+
+/* ---------- bubble mood: tidak menyebut nama menu lagi ---------- */
+const says = await p.evaluate(() => {
+  const prev = App.lang, names = MENU.map(m => m.name), out = {};
+  for (const l of ['id', 'en', 'zh', 'hi']) {
+    App.lang = l;
+    const text = MOODS.map(m => mSay(m)).join(' | ');
+    out[l] = { text, named: names.filter(n => text.includes(n)) };
+  }
+  App.lang = prev;
+  return out;
+});
+for (const l of ['id', 'en', 'zh', 'hi']) {
+  ok(says[l].named.length === 0, `${l}: mood bubble never names a dish (${says[l].named.slice(0, 2).join(', ') || 'ok'})`);
+}
+ok(/Ada menu buat kamu di bawah/.test(says.id.text), 'Indonesian bubble says "Ada menu buat kamu di bawah"');
 
 /* ---------- the card actually renders it ---------- */
 await p.evaluate(() => go('home'));
@@ -99,9 +115,17 @@ ok(card.art, 'illustration still sits behind the photo as fallback');
 ok(!card.placeholder, 'the "Foto menu" placeholder is gone');
 ok(/Rp/.test(card.price), `price rendered: "${card.price}"`);
 ok(card.links.length >= 1, `delivery links are real anchors (${card.links.length})`);
-ok(card.links.every(h => /^https:\/\/(app\.grab\.com|gofood\.link)\//.test(h)),
+ok(card.links.every(h => /^https:\/\/(spf\.shopee\.co\.id|app\.grab\.com|gofood\.link)\//.test(h)),
   `link targets: ${card.links.join(' ')}`);
-ok(card.platCount === 2, `only the two live platforms are offered (${card.platCount})`);
+ok(card.platCount === 3, `all three platforms are offered (${card.platCount})`);
+/* yang tampil harus benar-benar string dari dataset, bukan link hasil tebakan */
+const rendered = await p.evaluate(() => {
+  const c = document.querySelector('#recs .pickcard');
+  const m = MENU.find(x => x.name === c.querySelector('.fc-name').textContent);
+  return { name: m.name, want: Object.values(m.ln), got: [...c.querySelectorAll('.fc-plat a')].map(a => a.getAttribute('href')) };
+});
+ok(rendered.want.every(u => rendered.got.includes(u)),
+  `rendered links are byte-for-byte the dataset links for ${rendered.name}`);
 ok(/±\d+ mnt/.test(card.meta), `eta rendered: "${card.meta}"`);
 await p.screenshot({ path: '/tmp/menu-home.png' });
 

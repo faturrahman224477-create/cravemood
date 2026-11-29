@@ -87,28 +87,28 @@ COMMA = ",，、;；:："
 
 MOOD_LINES = {
     "id": {
-        "senang": {"pre": "Wah, kamu lagi senang ya! Coba yang manis dan segar,", "post": "bisa jadi pilihan."},
-        "sedih": {"pre": "Kamu lagi sedih ya? Peluk dulu. Coba yang hangat dan berkuah,", "post": "misalnya."},
-        "marah": {"pre": "Kamu lagi kesal ya? Tarik napas dulu. Coba yang pedas biar lega,", "post": "salah satunya."},
-        "bingung": {"pre": "Bingung mau makan apa? Aku pilihin yang aman, mulai dari", "post": "."},
+        "senang": {"pre": "Wah, kamu lagi senang ya! Coba yang manis dan segar.", "post": "Ada menu buat kamu di bawah."},
+        "sedih": {"pre": "Kamu lagi sedih ya? Peluk dulu. Coba yang hangat dan berkuah.", "post": "Ada menu buat kamu di bawah."},
+        "marah": {"pre": "Kamu lagi kesal ya? Tarik napas dulu. Coba yang pedas biar lega.", "post": "Ada menu buat kamu di bawah."},
+        "bingung": {"pre": "Bingung mau makan apa? Aku pilihin yang aman.", "post": "Ada menu buat kamu di bawah."},
     },
     "en": {
-        "senang": {"pre": "You are happy today! Let us go sweet and fresh,", "post": "works well."},
-        "sedih": {"pre": "You are feeling sad? Here is a hug first. Something warm and soupy,", "post": "maybe."},
-        "marah": {"pre": "You are upset? Take a breath first. Something spicy to let it out,", "post": "one of them."},
-        "bingung": {"pre": "Not sure what to eat? I picked something safe, starting with", "post": "."},
+        "senang": {"pre": "You are happy today! Let us go sweet and fresh.", "post": "There is a menu for you below."},
+        "sedih": {"pre": "You are feeling sad? Here is a hug first. Something warm and soupy.", "post": "There is a menu for you below."},
+        "marah": {"pre": "You are upset? Take a breath first. Something spicy to let it out.", "post": "There is a menu for you below."},
+        "bingung": {"pre": "Not sure what to eat? I picked something safe.", "post": "There is a menu for you below."},
     },
     "zh": {
-        "senang": {"pre": "你今天心情很好呀！吃点甜的、清爽的，", "post": "就不错。"},
-        "sedih": {"pre": "今天有点难过呀？先抱一下。吃点热汤类的，比如", "post": "。"},
-        "marah": {"pre": "生气了吗？先深呼吸。吃点辣的会舒服些，", "post": "就挺好。"},
-        "bingung": {"pre": "不知道吃什么吗？我帮你挑了稳妥的，先从", "post": "开始。"},
+        "senang": {"pre": "你今天心情很好呀！吃点甜的、清爽的。", "post": "下面有给你挑的菜单。"},
+        "sedih": {"pre": "今天有点难过呀？先抱一下。吃点热汤类的。", "post": "下面有给你挑的菜单。"},
+        "marah": {"pre": "生气了吗？先深呼吸。吃点辣的会舒服些。", "post": "下面有给你挑的菜单。"},
+        "bingung": {"pre": "不知道吃什么吗？我帮你挑了稳妥的。", "post": "下面有给你挑的菜单。"},
     },
     "hi": {
-        "senang": {"pre": "आज आप खुश हैं! कुछ मीठा और ताज़ा लीजिए,", "post": "ठीक रहेगा।"},
-        "sedih": {"pre": "आज उदास हैं? पहले एक गले लगाना। कुछ गरम सूप जैसा,", "post": "जैसे।"},
-        "marah": {"pre": "गुस्सा है? पहले गहरी साँस लें। कुछ तीखा मन हल्का करेगा,", "post": "जैसे।"},
-        "bingung": {"pre": "समझ नहीं आ रहा क्या खाएँ? मैंने आसान विकल्प चुना,", "post": "से शुरू करें।"},
+        "senang": {"pre": "आज आप खुश हैं! कुछ मीठा और ताज़ा लीजिए।", "post": "नीचे आपके लिए मेन्यू है।"},
+        "sedih": {"pre": "आज उदास हैं? पहले एक गले लगाना। कुछ गरम सूप जैसा।", "post": "नीचे आपके लिए मेन्यू है।"},
+        "marah": {"pre": "गुस्सा है? पहले गहरी साँस लें। कुछ तीखा मन हल्का करेगा।", "post": "नीचे आपके लिए मेन्यू है।"},
+        "bingung": {"pre": "समझ नहीं आ रहा क्या खाएँ? मैंने आसान विकल्प चुना।", "post": "नीचे आपके लिए मेन्यू है।"},
     },
 }
 
