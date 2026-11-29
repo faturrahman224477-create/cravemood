@@ -549,13 +549,30 @@ function dataSheet_(ss) {
 }
 
 function ensureHeaders_(sh) {
-  const have = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0]
-    .map(v => String(v).trim());
-  // 29 header wajib sudah ada di posisi yang benar → jangan tulis ulang
-  if (HEADERS.every((h, i) => have[i] === h)) return;
-  const merged = HEADERS.slice();
-  have.forEach(h => { if (h && merged.indexOf(h) < 0) merged.push(h); });
-  sh.getRange(1, 1, 1, merged.length).setValues([merged]);
+  /* Kalau baris 1 sudah punya header data, JANGAN ditulis ulang.
+     Menulis ulang akan merusak sheet yang kolomnya sudah disusun ulang user:
+     header baru tidak akan sejajar lagi dengan data yang ada di bawahnya. */
+  const first = String(sh.getRange(1, 1).getDisplayValue()).trim();
+  if (first === HEADERS[0]) return;
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+}
+
+/**
+ * Tulis satu baris berdasarkan NAMA kolom, bukan urutan.
+ * Dengan begitu user boleh menambah, memindah, atau menghapus kolom tanpa
+ * membuat data baru masuk ke kolom yang salah. Kolom yang tidak dikenal
+ * (mis. kolom turunan "sisa_hari") dilewati, jadi rumus di dalamnya tidak rusak.
+ */
+function writeRow_(sh, rec) {
+  const width = Math.max(sh.getLastColumn(), 1);
+  const head = sh.getRange(1, 1, 1, width).getValues()[0].map(function (v) { return String(v).trim(); });
+  const row = sh.getLastRow() + 1;
+  for (let i = 0; i < head.length; i++) {
+    const key = head[i];
+    if (!key || rec[key] === undefined) continue;
+    sh.getRange(row, i + 1).setValue(rec[key]);
+  }
+  return row;
 }
 
 function ensurePaketSheet_(ss) {
@@ -852,40 +869,40 @@ function handle_(p) {
   const id = (p.session_id && String(p.session_id).trim()) || ('SES-' + tanggal.replace(/-/g, '') + '-' + randId_());
   const uid = (p.user_id && String(p.user_id).trim()) || ('USR-' + randId_());
 
-  const row = [
-    id,
-    uid,
-    nama || (p.nama_lengkap ? String(p.nama_lengkap) : ''),
-    wa.value,
-    email,
-    tanggal,
-    waktu,
-    clean_(p.sumber_trafik) || 'Direct',
-    clean_(p.perangkat) || detectDevice_(),
-    clean_(p.bahasa_pilihan) || 'id',
-    clean_(p.mode_interaksi) || 'chat',
-    clean_(p.kategori_mood) || 'def',
-    clean_(p.filter_preferensi),
-    num_(p.jumlah_interaksi),
-    num_(p.durasi_sesi_detik),
-    clean_(p.menu_direkomendasikan),
-    clean_(p.merchant_tujuan),
-    clean_(p.klik_order) || 'Tidak',
-    clean_(p.platform_tujuan) || '-',
-    isPay ? 'Menunggu'
+  const rec = {
+    session_id: id,
+    user_id: uid,
+    nama_lengkap: nama || (p.nama_lengkap ? String(p.nama_lengkap) : ''),
+    nomor_wa: wa.value,
+    email_gmail: email,
+    tanggal: tanggal,
+    waktu_akses: waktu,
+    sumber_trafik: clean_(p.sumber_trafik) || 'Direct',
+    perangkat: clean_(p.perangkat) || detectDevice_(),
+    bahasa_pilihan: clean_(p.bahasa_pilihan) || 'id',
+    mode_interaksi: clean_(p.mode_interaksi) || 'chat',
+    kategori_mood: clean_(p.kategori_mood) || 'def',
+    filter_preferensi: clean_(p.filter_preferensi),
+    jumlah_interaksi: num_(p.jumlah_interaksi),
+    durasi_sesi_detik: num_(p.durasi_sesi_detik),
+    menu_direkomendasikan: clean_(p.menu_direkomendasikan),
+    merchant_tujuan: clean_(p.merchant_tujuan),
+    klik_order: clean_(p.klik_order) || 'Tidak',
+    platform_tujuan: clean_(p.platform_tujuan) || '-',
+    status_langganan: isPay ? 'Menunggu'
       : (clean_(p.status_langganan) || (action === 'daftar' ? 'Aktif' : 'Nonaktif')),
-    clean_(p.paket_langganan) || 'Free',
-    clean_(p.tgl_mulai_langganan),
-    clean_(p.tgl_berakhir_langganan),
-    isPay ? (clean_(p.metode_pembayaran) || 'QRIS') : (clean_(p.metode_pembayaran) || '-'),
-    clean_(p.status_perpanjangan) || '-',
-    num_(p.pendapatan_langganan_rp),
-    num_(p.estimasi_komisi_afiliasi_rp),
-    num_(p.biaya_api_sesi_rp),
-    clean_(p.titik_putus_terakhir) || '-'
-  ];
+    paket_langganan: clean_(p.paket_langganan) || 'Free',
+    tgl_mulai_langganan: clean_(p.tgl_mulai_langganan),
+    tgl_berakhir_langganan: clean_(p.tgl_berakhir_langganan),
+    metode_pembayaran: clean_(p.metode_pembayaran) || (isPay ? 'QRIS' : '-'),
+    status_perpanjangan: clean_(p.status_perpanjangan) || '-',
+    pendapatan_langganan_rp: num_(p.pendapatan_langganan_rp),
+    estimasi_komisi_afiliasi_rp: num_(p.estimasi_komisi_afiliasi_rp),
+    biaya_api_sesi_rp: num_(p.biaya_api_sesi_rp),
+    titik_putus_terakhir: clean_(p.titik_putus_terakhir) || '-'
+  };
 
-  if (action !== 'cek') sh.appendRow(row);
+  if (action !== 'cek') writeRow_(sh, rec);
 
   return {
     status: 'success',
@@ -925,15 +942,18 @@ function normalizeWa_(raw) {
   return { ok: true, value: out };
 }
 
-/** Cek duplikat berdasarkan nomor WA atau email di kolom D / E */
+/** Cek duplikat berdasarkan nomor WA atau email (dicari lewat nama kolom) */
 function duplicateExists_(sh, wa, email) {
   const last = sh.getLastRow();
   if (last < 2) return false;
-  const range = sh.getRange(2, 4, last - 1, 2).getValues(); // D:E
+  const c = cols_(sh);
+  if (!c.wa && !c.email) return false;
+  const width = Math.max(sh.getLastColumn(), 1);
+  const range = sh.getRange(2, 1, last - 1, width).getValues();
   for (let i = 0; i < range.length; i++) {
-    const rowWa = String(range[i][0] || '').trim();
-    const rowMail = String(range[i][1] || '').trim().toLowerCase();
-    if (rowWa === wa || rowMail === email) return true;
+    const rowWa = c.wa ? String(range[i][c.wa - 1] || '').trim() : '';
+    const rowMail = c.email ? String(range[i][c.email - 1] || '').trim().toLowerCase() : '';
+    if ((wa && rowWa === wa) || (email && rowMail === email)) return true;
   }
   return false;
 }

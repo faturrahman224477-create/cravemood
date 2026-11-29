@@ -158,7 +158,7 @@ const Utilities = { formatDate: (d, tz, f) => {
 /* ---------- load script ---------- */
 const src = fs.readFileSync('AppsScript_CraveMood.gs', 'utf8');
 const api = new Function('SpreadsheetApp', 'Utilities', 'console',
-  src + '\nreturn { setupSpreadsheet, upgradeSpreadsheet, onEdit, auditSheet, refreshStatus, migrasiPaketLama, cols_, addMonthsClamped_, letter_, paketCfg_, applyPaket_, migratePremium_, cekVip_, handle_, PAKET };'
+  src + '\nreturn { setupSpreadsheet, upgradeSpreadsheet, onEdit, auditSheet, refreshStatus, migrasiPaketLama, cols_, addMonthsClamped_, letter_, paketCfg_, applyPaket_, migratePremium_, cekVip_, handle_, writeRow_, PAKET };'
 )(SpreadsheetApp, Utilities, console);
 
 /* ---------- run ---------- */
@@ -243,6 +243,14 @@ const lr = d.getRange(afterPay, 1, 1, 29).getValues()[0];
 console.log('          status =', lr[c.status - 1], '| paket =', lr[c.paket - 1], '| nominal =', lr[c.pendapatan - 1], '| metode =', lr[c.metode - 1]);
 const r2 = api.handle_({ action: 'aksi_ngawur', user_id: 'USR-9' });
 console.log(' ngawur :', r2.status, '|', r2.message, '| baris tetap', d.getLastRow());
+
+console.log('\n=== writeRow_ pada sheet yang kolomnya diacak ===');
+const alt = ss.insertSheet('Alt');
+alt.getRange(1, 1, 1, 5).setValues([['nama_lengkap', 'Gmail', 'nomor_wa', 'session_id', 'tanggal']]);
+api.writeRow_(alt, { session_id: 'S1', nama_lengkap: 'Tes', nomor_wa: '628111', email_gmail: 'x@gmail.com', tanggal: '2026-11-29' });
+console.log(' header :', JSON.stringify(alt.getRange(1, 1, 1, 5).getValues()[0]));
+console.log(' baris 2:', JSON.stringify(alt.getRange(2, 1, 1, 5).getValues()[0]));
+console.log(' (email tidak punya kolom -> dibuang; wa & tanggal tetap di kolomnya)');
 
 console.log('\n=== audit ===');
 console.log(api.auditSheet());
