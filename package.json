@@ -11,7 +11,8 @@
     "voice:dry": "node tools/gen-voice.mjs --dry",
     "voice:lang": "python tools/gen-voice-edge.py",
     "voice:check": "node tools/check-voice-lang.mjs",
-    "check:recap": "node tools/check-recap-voice.mjs"
+    "check:recap": "node tools/check-recap-voice.mjs",
+    "check:months": "node tools/check-recap-months.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -43,7 +43,7 @@ Masuk ke console dengan kunci admin — default **`cimo2026`** (ubah lewat env `
 | F2 | Cimo interaktif bisa dipindah | Maskot melayang yang bisa di-drag ke mana saja (pointer events, posisi tersimpan), klik = buka chat, dobel klik = reset posisi. |
 | F3 | Bahasa Indonesia, Inggris, Mandarin, Hindi | 4 bahasa untuk seluruh UI + balasan chat + suara. |
 | F4 | Cimo Live Chat ala Siri | Chat layar penuh, indikator mengetik, quick reply, mikrofon (Web Speech API), tombol speaker, balasan dibacakan. |
-| F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Tombol *Bagikan recap* membuat kartu 4:5 (1080×1350) berisi kalender bulan itu, jumlah hari, streak, dan mood terbanyak. |
+| F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Panah **‹ ›** di atas kalender menelusuri bulan-bulan sebelumnya (tidak bisa ke masa depan); statistik, grafik batang, dan kartu share ikut bulan yang sedang dibuka. Tombol *Bagikan recap* membuka dua pilihan kartu 4:5 (1080×1350): **Emosi hari ini** (mood + rekomendasi) dan **Kalender** (bulan yang sedang dilihat). |
 
 ---
 

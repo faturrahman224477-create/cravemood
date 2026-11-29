@@ -159,6 +159,8 @@ try {
 const App = {
   user: null, lang: 'id', mood: 'senang', cat: 'Semua', street: 'pendidikan',
   cart: {}, messages: [], spinning: false, lastSpin: null, costum: '', moodPicked: false,
+  /* how many months back the recap calendar is looking (0 = this month) */
+  recapOffset: 0,
   settings: { sound: true, speak: true, vol: 1, voiceLang: 'id', theme: 'light' },
 };
 
@@ -814,38 +816,86 @@ function viewRecap() {
     <div><b id="s2">0</b><span>${t('recap_streak')}</span></div>
     <div><div id="s3" style="width:44px;height:44px;margin:0 auto"></div><span>${t('recap_top')}</span></div>
   </div></div>
-  <div class="card" style="margin-top:12px"><b id="calTitle" style="font-size:1rem"></b><div class="cal" id="cal"></div><div id="calEmpty"></div></div>
+  <div class="card" style="margin-top:12px">
+    <div class="calhead">
+      <button class="calnav" id="calPrev" aria-label="${t('recap_prev')}" title="${t('recap_prev')}">${icon('back')}</button>
+      <b id="calTitle" style="font-size:1rem"></b>
+      <button class="calnav" id="calNext" aria-label="${t('recap_next')}" title="${t('recap_next')}">${icon('arrow')}</button>
+    </div>
+    <div class="cal" id="cal"></div><div id="calEmpty"></div>
+  </div>
   <div class="card" id="barsCard" style="margin-top:12px"><b style="font-size:.95rem">${t('recap_t')}</b><div class="bars" id="bars"></div></div>`;
 }
+/* The month the recap calendar is showing. `App.recapOffset` counts months
+   back from today (0 = this month) and is clamped so the calendar never shows
+   a future month. */
+function recapMonth() {
+  const now = new Date();
+  const offset = Math.min(0, App.recapOffset || 0);
+  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const y = first.getFullYear(), mo = first.getMonth();
+  const map = moodMap();
+  const prefix = `${y}-${String(mo + 1).padStart(2, '0')}-`;
+  const monthMap = {};
+  Object.keys(map).forEach(k => { if (k.indexOf(prefix) === 0) monthMap[k] = map[k]; });
+  const BLN = MONTHS_I18N[App.lang] || MONTHS_I18N.id;
+  return {
+    now, offset, y, mo, map, monthMap, isNow: offset === 0,
+    dim: new Date(y, mo + 1, 0).getDate(),
+    off: (new Date(y, mo, 1).getDay() + 6) % 7,
+    label: `${BLN[mo]} ${y}`,
+  };
+}
+
 function renderRecap() {
-  const map = moodMap(), now = new Date(), y = now.getFullYear(), mo = now.getMonth();
-  const dim = new Date(y, mo + 1, 0).getDate(), off = (new Date(y, mo, 1).getDay() + 6) % 7;
-  const keys = Object.keys(map);
+  const M = recapMonth(), now = M.now, y = M.y, mo = M.mo;
+  const dim = M.dim, off = M.off, monthMap = M.monthMap, isNow = M.isNow;
+  const keys = Object.keys(monthMap);
   const empty = keys.length === 0;
   $('#s1').textContent = keys.length;
-  let streak = 0, cur = new Date();
-  while (map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
+
+  /* streak: consecutive logged days. For this month it ends today (unchanged
+     behaviour); for a past month it ends at the latest day logged in it, so an
+     old month still shows something meaningful instead of a flat zero. */
+  let streak = 0, cur = null;
+  if (isNow) cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  else {
+    const last = keys.slice().sort().pop();
+    if (last) { const p = last.split('-').map(Number); cur = new Date(p[0], p[1] - 1, p[2]); }
+  }
+  while (cur && monthMap[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
   $('#s2').textContent = streak;
-  const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+
+  const cnt = {}; Object.values(monthMap).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
   $('#s3').innerHTML = top ? cimo(top[0], 40) : `<span style="display:grid;place-items:center;height:44px;color:var(--mu);font:700 1.2rem Fredoka">—</span>`;
-  const BLN = MONTHS_I18N[App.lang] || MONTHS_I18N.id;
+
   const WD = WD_I18N[App.lang] || WD_I18N.id;
-  $('#calTitle').textContent = `${BLN[mo]} ${y}`;
+  $('#calTitle').textContent = M.label;
+  /* can't walk into the future */
+  const nx = $('#calNext');
+  if (nx) { nx.disabled = isNow; nx.setAttribute('aria-disabled', isNow ? 'true' : 'false'); }
+
   let h = WD.map(d => `<div class="wd">${d}</div>`).join('') + '<div></div>'.repeat(off);
   for (let d = 1; d <= dim; d++) {
-    const k = map[iso(y, mo, d)], today = d === now.getDate();
+    const k = monthMap[iso(y, mo, d)], today = isNow && d === now.getDate();
     h += `<div class="cd ${today ? 'today' : ''} ${k ? 'has' : ''}" title="${k ? esc(mLabel(k)) : '—'}"><span>${d}</span>${k ? `<div class="mini">${cimo(k, 30)}</div>` : ''}</div>`;
   }
   $('#cal').innerHTML = h;
+
   const ce = $('#calEmpty');
   if (ce) {
-    ce.innerHTML = empty ? `<div class="calempty">
+    ce.innerHTML = empty ? (isNow ? `<div class="calempty">
       <div class="ce-face">${cimo('def', 84, false, App.costum)}</div>
       <b>${t('recap_empty_t')}</b>
       <p>${t('recap_empty_s')}</p>
       <button class="btn sm plum" data-go="home">${t('recap_empty_cta')}</button>
-    </div>` : '';
+    </div>` : `<div class="calempty">
+      <div class="ce-face">${cimo('def', 84, false, App.costum)}</div>
+      <b>${t('recap_empty_past_t')}</b>
+      <p>${t('recap_empty_past_s')}</p>
+      <button class="btn sm plum" id="calBackNow">${t('recap_back_now')}</button>
+    </div>`) : '';
   }
   /* an all-zero bar chart is noise on an empty month — hide the whole card
      until there is at least one mood to compare */
@@ -1217,15 +1267,22 @@ async function buildRecapCard() {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
-  const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
-  const map = moodMap();
-  const dim = new Date(y, mo + 1, 0).getDate();
-  const off = (new Date(y, mo, 1).getDay() + 6) % 7;
+  /* the card always follows the month the calendar is showing, so sharing
+     while browsing an old month produces that month's card */
+  const M = recapMonth();
+  const now = M.now, y = M.y, mo = M.mo, isNow = M.isNow;
+  const map = M.monthMap;
+  const dim = M.dim, off = M.off;
   const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
   const days = Object.keys(map).length;
-  let streak = 0, cur = new Date();
-  while (map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
+  let streak = 0, cur = null;
+  if (isNow) cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  else {
+    const last = Object.keys(map).slice().sort().pop();
+    if (last) { const p = last.split('-').map(Number); cur = new Date(p[0], p[1] - 1, p[2]); }
+  }
+  while (cur && map[iso(cur.getFullYear(), cur.getMonth(), cur.getDate())]) { streak++; cur.setDate(cur.getDate() - 1); }
 
   /* backdrop: same pink→peach wash as the app */
   const bg = x.createLinearGradient(0, 0, W, H);
@@ -1289,7 +1346,7 @@ async function buildRecapCard() {
   for (let d = 1; d <= dim; d++) {
     const idx = off + d - 1, col = idx % 7, row = Math.floor(idx / 7);
     const bx = sx0 + col * (cell + gap), by = top0 + row * (cell + gap);
-    const k = map[iso(y, mo, d)], today = d === now.getDate();
+    const k = map[iso(y, mo, d)], today = isNow && d === now.getDate();
     roundRect(x, bx, by, cell, cell, 16);
     /* empty days stay quiet — the month should read as the moods that are
        there, not as a wall of boxes, but the grid still has to be legible */
@@ -1342,9 +1399,11 @@ async function buildRecapCard() {
 
 /* caption for the recap card — the numbers are the message */
 function recapCaption() {
-  const map = moodMap();
-  const days = Object.keys(map).length;
-  const cnt = {}; Object.values(map).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+  /* follows the calendar month being viewed, not always "this month" */
+  const M = recapMonth();
+  const keys = Object.keys(M.monthMap);
+  const days = keys.length;
+  const cnt = {}; Object.values(M.monthMap).forEach(k => cnt[k] = (cnt[k] || 0) + 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
   const moodObj = top ? (MOODS.find(m => m.k === top[0]) || MOODS[0]) : MOODS[0];
   const who = (App.user && App.user.name)
@@ -1358,6 +1417,7 @@ function recapCaption() {
   return t('share_recap_cap')
     .replace('{name}', who)
     .replace('{days}', String(days))
+    .replace('{month}', M.label)
     .replace('{mood}', mL(moodObj))
     + '\n\n' + (tail[App.lang] || tail.id) + '\n#CraveMood #MoodRecap';
 }
@@ -1632,53 +1692,80 @@ async function saveQrisImage() {
   }
 }
 
-async function openShare(kind) {
+/* kind: 'cart' (default) or 'recap'
+   mode: only for recap — 'cal' (month calendar) or 'mood' (today's mood card).
+   Both cards stay available: the mood card is the same one the cart shares, the
+   calendar card is the month currently open in the recap page. */
+async function openShare(kind, mode) {
   const recap = kind === 'recap';
-  /* a recap with no logged days would be a blank white card — nudge the user
-     to pick a mood first instead of handing them something nobody wants to see */
-  if (recap && !Object.keys(moodMap()).length) {
-    toast(t('recap_empty_t'));
-    go('home');
+  const m = mode || (recap ? 'cal' : 'mood');
+  const isCal = recap && m === 'cal';
+
+  /* a calendar card with no logged days would be a blank white sheet — nudge
+     the user to another month (or to pick a mood) instead */
+  if (isCal && !Object.keys(recapMonth().monthMap).length) {
+    toast(App.recapOffset ? t('recap_empty_past_t') : t('recap_empty_t'));
     return;
   }
-  let items = Object.keys(App.cart).map(id => (MENU.find(m => m.id === id) || {}).name).filter(Boolean);
-  if (!items.length) items = MENU.filter(m => m.moods.indexOf(App.mood) > -1).slice(0, 3).map(m => m.name);
+
+  let items = Object.keys(App.cart).map(id => (MENU.find(m2 => m2.id === id) || {}).name).filter(Boolean);
+  if (!items.length) items = MENU.filter(m2 => m2.moods.indexOf(App.mood) > -1).slice(0, 3).map(m2 => m2.name);
+
   const modal = $('#shareModal');
   const head = modal.querySelector('.mhead h3');
-  if (head) head.textContent = recap ? t('share_recap_t') : t('modal_share');
+  /* the title follows the card on screen, not the page it was opened from */
+  if (head) head.textContent = isCal ? t('share_recap_t') : t('modal_share');
   modal.classList.add('on');
-  $('#shareBody').innerHTML = `<div class="empty"><p>${t('share_preparing')}</p></div>`;
+
+  const tabs = recap ? `<div class="sharetabs" role="tablist" aria-label="${esc(t('share_pick_t'))}">
+      <button class="stab ${isCal ? '' : 'on'}" data-smode="mood" role="tab" aria-selected="${!isCal}">${icon('heart')}<span>${t('share_tab_mood')}</span></button>
+      <button class="stab ${isCal ? 'on' : ''}" data-smode="cal" role="tab" aria-selected="${isCal}">${icon('recap')}<span>${t('share_tab_cal')}</span></button>
+    </div>` : '';
+
+  const paint = html => { $('#shareBody').innerHTML = tabs + html; bindTabs(); };
+  const bindTabs = () => {
+    $$('#shareBody [data-smode]').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.smode === m) return;
+        SFX.play('tap');
+        openShare('recap', b.dataset.smode);
+      };
+    });
+  };
+
+  paint(`<div class="empty"><p>${t('share_preparing')}</p></div>`);
+
   // fonts can hang when the network is slow — never block the card on them
   await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]).catch(() => {});
   let card;
   try {
     card = await Promise.race([
-      recap ? buildRecapCard() : buildShareCard(),
+      isCal ? buildRecapCard() : buildShareCard(),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000)),
     ]);
   } catch (e) {
     console.error('share card failed:', e && e.message);
-    $('#shareBody').innerHTML = `<div class="empty"><div class="big">${cimo('bingung', 90)}</div>
+    paint(`<div class="empty"><div class="big">${cimo('bingung', 90)}</div>
       <p>${t('share_failed')}</p>
-      <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`;
-    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind);
+      <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`);
+    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind, m);
     return;
   }
   const blob = card && card.blob;
   App.shareBlob = blob;
   if (!blob) {
-    $('#shareBody').innerHTML = `<div class="empty"><p>${t('share_empty')}</p>
-      <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`;
-    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind);
+    paint(`<div class="empty"><p>${t('share_empty')}</p>
+      <button class="btn sm" id="retryShare" style="margin-top:10px">${t('retry')}</button></div>`);
+    const rb = $('#retryShare'); if (rb) rb.onclick = () => openShare(kind, m);
     return;
   }
   // data URL for the preview: blob URLs can fail to decode large images on low-memory devices
   const url = card.dataUrl;
-  const caption = recap ? recapCaption() : shareCaption(items);
+  const caption = isCal ? recapCaption() : shareCaption(items);
   const nm = (App.user && App.user.name) || (App.lang === 'en' ? 'you' : App.lang === 'zh' ? '你' : App.lang === 'hi' ? 'तुम' : 'kamu');
-  const headline = recap ? t('share_recap_done') : t('share_done').replace('{name}', nm);
-  const hint = recap ? t('share_recap_hint') : t('share_hint');
-  $('#shareBody').innerHTML = `
+  const headline = isCal ? t('share_recap_done') : t('share_done').replace('{name}', nm);
+  const hint = isCal ? t('share_recap_hint') : t('share_hint');
+  paint(`
     <div class="sharehero"><h3>${esc(headline)}</h3></div>
     <img class="sharepreview" src="${url}" alt="CraveMood card">
     <div class="sharebtns">
@@ -1688,7 +1775,7 @@ async function openShare(kind) {
       <button class="sharebtn more" id="nativeShare" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="#fff" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="#fff" stroke="none"/></svg></button>
     </div>
     <div class="sharelabels"><span>Instagram</span><span>WhatsApp</span><span>${t('share_dl')}</span><span>${t('share_more')}</span></div>
-    <p class="sharetip">${hint}</p>`;
+    <p class="sharetip">${hint}</p>`);
 
   const shareUrl = appLink();
   $('#nativeShare').onclick = async () => {
@@ -2380,6 +2467,10 @@ function bindGlobal() {
     if (hit('#spinAgain')) { doSpin(); return; }
     if (hit('#openShare')) { openShare(); return; }
     if (hit('#recapShare')) { openShare('recap'); return; }
+    /* month-by-month browsing in the recap calendar */
+    if (hit('#calPrev')) { App.recapOffset = Math.min(0, (App.recapOffset || 0) - 1); SFX.play('tap'); renderRecap(); return; }
+    if (hit('#calNext')) { if ((App.recapOffset || 0) < 0) { App.recapOffset = Math.min(0, App.recapOffset + 1); SFX.play('tap'); renderRecap(); } return; }
+    if (hit('#calBackNow')) { App.recapOffset = 0; SFX.play('tap'); renderRecap(); return; }
     if (hit('#testVoice')) { Voice.preview(); return; }
     if (hit('#startVip')) { openVipModal(); return; }
     if (hit('#logoutBtn')) { DB.setSetting('session', null); location.reload(); return; }

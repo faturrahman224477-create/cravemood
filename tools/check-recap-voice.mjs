@@ -55,9 +55,10 @@ const guard = await p.evaluate(() => ({
   route: location.hash,
 }));
 ok(!guard.modalOpen, 'empty recap does not open the share sheet');
-ok(guard.route === '#/home', `empty recap sends the user to pick a mood (${guard.route})`);
-await p.evaluate(() => go('recap'));
-await p.waitForTimeout(500);
+/* the user stays on the recap page: with month navigation they may simply want
+   to look at another month rather than being thrown back to Home */
+ok(guard.route === '#/recap', `empty recap keeps the user on the recap page (${guard.route})`);
+await p.waitForTimeout(400);
 
 /* ---------- pick the first mood ---------- */
 await p.evaluate(() => go('home'));
