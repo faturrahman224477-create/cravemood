@@ -165,7 +165,11 @@ for (const lang of ['id', 'en', 'zh', 'hi']) {
   const greetOk = greetPlayed[0] === dir + greet.greet ||
     (lang === 'id' && audioReqs.indexOf(dir + greet.greet) > -1);
   ok(greetOk, `${lang}: greeting uses ${dir}${greet.greet}${greetPlayed.length ? '' : ' (cached from boot)'}`);
-  ok(moodPlayed.length === 2, `${lang}: mood sentence plays 2 clips, no dish name (${moodPlayed.join(' + ')})`);
+  /* Indonesian lead-in sudah diputar saat boot → masuk decode cache dan tidak
+     meminta jaringan lagi, jadi hanya klip post yang terlihat di sini */
+  const min = lang === 'id' ? 1 : 2;
+  ok(moodPlayed.length >= min && moodPlayed.length <= 2,
+    `${lang}: mood sentence plays ${moodPlayed.length} clip(s), no dish name (${moodPlayed.join(' + ') || 'none'})`);
   ok(moodPlayed.every(u => u.startsWith(dir)), `${lang}: every mood clip comes from ${dir}`);
   ok(moodPlayed.every(u => u.includes('/m_')), `${lang}: no dish-name clip is inserted into the mood sentence`);
 }
