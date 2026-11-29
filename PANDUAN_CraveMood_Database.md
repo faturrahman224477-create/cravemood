@@ -41,6 +41,74 @@ Kalau tab `Dashboard_Ringkasan` **belum ada** di sheet kamu:
 Fungsi ini idempoten — header `Data_Pengunjung` ditulis ulang dengan isi yang sama,
 data pengunjung tidak tersentuh.
 
+## Paket langganan: dropdown + isi otomatis
+
+Kolom `paket_langganan` dan `status_langganan` sekarang **dropdown**, bukan
+ketikan bebas. Memilih paket langsung mengisi tanggal berakhir, status, dan
+pendapatan.
+
+### Cara memasang (sekali saja, ±1 menit)
+
+1. Buka sheet → **Extensions → Apps Script**
+2. Hapus seluruh isi `Code.gs`, tempel isi `AppsScript_CraveMood.gs` dari repo → **Save**
+3. Di dropdown fungsi pilih **`upgradeSpreadsheet`** → **Run**
+4. Reload spreadsheet
+
+Tidak perlu deploy ulang — webhook yang sudah jalan tidak tersentuh.
+
+### Isi dropdown
+
+| Kolom | Pilihan |
+|---|---|
+| `paket_langganan` (U) | Free · 1 Bulan · 3 Bulan · 12 Bulan |
+| `status_langganan` (T) | Aktif · Nonaktif · Kadaluarsa · Trial |
+| `platform_tujuan` (S) | ShopeeFood · GrabFood · GoFood · - |
+| `metode_pembayaran` (X) | QRIS · GoPay · OVO · DANA · ShopeePay · Transfer Bank · - |
+| `status_perpanjangan` (Y) | Otomatis · Manual · - |
+| `klik_order` (R) | Ya · Tidak |
+
+Daftar paket & harga ada di tab **`Daftar_Paket`**. Mengubah harga di sana
+otomatis mengubah validasi "nominal salah" dan angka dashboard — tidak ada
+rumus yang perlu diedit.
+
+### Yang terjadi saat kamu pilih paket
+
+| Aksi | Hasil |
+|---|---|
+| Pilih `1 Bulan` | `tgl_mulai` = hari ini (kalau kosong), `tgl_berakhir` = +1 bulan, `pendapatan` = 19.000, `status` = Aktif |
+| Pilih `3 Bulan` | +3 bulan, 49.000 |
+| Pilih `12 Bulan` | +12 bulan, 169.000 |
+| Pilih `Free` | `tgl_berakhir` dikosongkan, `pendapatan` = 0 |
+| Ubah `tgl_mulai` | `tgl_berakhir` dan `status` dihitung ulang |
+
+Tanggal dihitung seperti `EDATE`: 31 Jan + 1 bulan = 28/29 Feb (di-clamp ke
+akhir bulan, bukan melewati bulan).
+
+### Warna otomatis
+
+- `status` Aktif → hijau, Kadaluarsa → merah, Nonaktif → abu-abu, Trial → kuning
+- `paket` Free → abu-abu, paket berbayar → emas
+- `tgl_berakhir` ≤ 7 hari lagi → kuning
+- `pendapatan` tidak sama dengan harga paket → merah (salah ketik nominal)
+- kolom `sisa_hari` (AD) menghitung sendiri tiap hari
+
+### Menu CraveMood
+
+Setelah reload, muncul menu **CraveMood** di toolbar:
+
+| Menu | Fungsi |
+|---|---|
+| Perbarui dropdown & dashboard | jalankan ulang `upgradeSpreadsheet` |
+| Perbarui status dari tanggal | yang sudah lewat jadi `Kadaluarsa` (Nonaktif/Trial tidak disentuh) |
+| Rapikan paket lama | `Premium` → `1 Bulan` |
+| Cek data | laporan baris bermasalah, tanpa mengubah apa pun |
+
+### Kalau ingin menambah paket (mis. 6 Bulan)
+
+Tambah satu baris di `const PAKET` dalam `AppsScript_CraveMood.gs`, Save, lalu
+jalankan **CraveMood → Perbarui dropdown & dashboard**. Dropdown, dashboard, dan
+aturan nominal ikut menyesuaikan.
+
 ## Catatan penting
 
 - Sheet kamu punya tab kosong pertama (mis. `Sheet1`). Data masuk ke tab
