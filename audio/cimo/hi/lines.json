@@ -1,0 +1,73 @@
+{
+  "lang": "hi",
+  "voice": "hi-IN-SwaraNeural",
+  "voiceName": "Cimo Swara (हिन्दी)",
+  "model": "edge-neural",
+  "moods": {
+    "senang": {
+      "pre": "m_senang_pre.mp3",
+      "post": "m_senang_post.mp3"
+    },
+    "sedih": {
+      "pre": "m_sedih_pre.mp3",
+      "post": "m_sedih_post.mp3"
+    },
+    "marah": {
+      "pre": "m_marah_pre.mp3",
+      "post": "m_marah_post.mp3"
+    },
+    "bingung": {
+      "pre": "m_bingung_pre.mp3",
+      "post": "m_bingung_post.mp3"
+    }
+  },
+  "dishes": {
+    "coto": "audio/cimo/d_coto.mp3",
+    "konro": "audio/cimo/d_konro.mp3",
+    "saudara": "audio/cimo/d_saudara.mp3",
+    "pallubasa": "audio/cimo/d_pallubasa.mp3",
+    "bakso": "audio/cimo/d_bakso.mp3",
+    "palekko": "audio/cimo/d_palekko.mp3",
+    "dabu": "audio/cimo/d_dabu.mp3",
+    "konrobakar": "audio/cimo/d_konrobakar.mp3",
+    "geprek": "audio/cimo/d_geprek.mp3",
+    "taichan": "audio/cimo/d_taichan.mp3",
+    "nasi": "audio/cimo/d_nasi.mp3",
+    "naskun": "audio/cimo/d_naskun.mp3",
+    "campur": "audio/cimo/d_campur.mp3",
+    "mititi": "audio/cimo/d_mititi.mp3",
+    "mikering": "audio/cimo/d_mikering.mp3",
+    "jalang": "audio/cimo/d_jalang.mp3",
+    "pisangepe": "audio/cimo/d_pisangepe.mp3",
+    "pisanggoreng": "audio/cimo/d_pisanggoreng.mp3",
+    "barongko": "audio/cimo/d_barongko.mp3",
+    "lapis": "audio/cimo/d_lapis.mp3",
+    "terbul": "audio/cimo/d_terbul.mp3",
+    "roti": "audio/cimo/d_roti.mp3",
+    "espijo": "audio/cimo/d_espijo.mp3",
+    "espallu": "audio/cimo/d_espallu.mp3",
+    "markisa": "audio/cimo/d_markisa.mp3",
+    "kelapa": "audio/cimo/d_kelapa.mp3",
+    "kopi": "audio/cimo/d_kopi.mp3",
+    "teh": "audio/cimo/d_teh.mp3",
+    "airjeruk": "audio/cimo/d_airjeruk.mp3",
+    "bubur": "audio/cimo/d_bubur.mp3"
+  },
+  "fixed": {
+    "greet": "f_greet.mp3",
+    "preview": "f_preview.mp3",
+    "added": "f_added.mp3",
+    "saved": "f_saved.mp3",
+    "intro": "f_intro.mp3",
+    "home": "f_greet.mp3"
+  },
+  "settings": {
+    "rate": "+12%",
+    "pitch": "+20Hz"
+  },
+  "dishVoice": {
+    "voice": "ms-MY-YasminNeural",
+    "pitch": "+5Hz",
+    "rate": "+20%"
+  }
+}

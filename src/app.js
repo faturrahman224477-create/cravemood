@@ -1819,8 +1819,10 @@ async function finishGoogle(g) {
 
 function finishOnboard() {
   App.lang = App.user.lang || obLang;
+  /* Cimo's voice always follows the UI language — there is no separate control */
+  App.settings.voiceLang = App.lang;
   applyStaticI18n();
-  Voice.set('lang', App.settings.voiceLang || App.lang);
+  Voice.set('lang', App.lang);
   ChatEngine.setLang(App.lang);
   ChatEngine.setName(App.user.name);
   savePrefs(); saveSettings();
@@ -2299,9 +2301,10 @@ async function boot() {
   }
   if (App.user) {
     App.lang = App.user.lang || App.lang;
+    App.settings.voiceLang = App.lang;   /* suara selalu ikut bahasa UI */
     applyStaticI18n();
     ChatEngine.setLang(App.lang); ChatEngine.setName(App.user.name);
-    Voice.set('lang', App.settings.voiceLang || App.lang);
+    Voice.set('lang', App.lang);
     $('#onboard').classList.add('hide');
     boot2();
   } else {

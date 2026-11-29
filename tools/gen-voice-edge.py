@@ -1,15 +1,27 @@
 #!/usr/bin/env python3
-"""Regenerate Cimo's whole voice pack with a soft, cheerful neural voice.
+"""Regenerate Cimo's voice pack with a soft, cheerful neural voice.
 
-Uses Microsoft Edge neural TTS (id-ID-GadisNeural) — no API key needed.
+Uses Microsoft Edge neural TTS — no API key needed.
 The original ElevenLabs files are kept in audio/cimo/elevenlabs-backup/ so
 the change is reversible.
 
-    python tools/gen-voice-edge.py
+Cimo speaks whatever language the app is in, so every language gets its own
+pack. Indonesian lives at audio/cimo/, the others at audio/cimo/<lang>/:
+
+    python tools/gen-voice-edge.py                     # Indonesian (default)
+    CIMO_LANG=en python tools/gen-voice-edge.py        # English
+    CIMO_LANG=zh python tools/gen-voice-edge.py        # 中文
+    CIMO_LANG=hi python tools/gen-voice-edge.py        # हिन्दी
+
     python tools/gen-voice-edge.py --dry
+
+Dish names are proper nouns ("Coto Makassar", "Es Pisang Ijo"), so the dish
+clips are rendered once with a native Indonesian voice and shared by every
+pack — a zh/hi/en voice would mangle the phonemes.
 """
 
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -19,72 +31,191 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "audio" / "cimo"
+ROOT_PACK = ROOT / "audio" / "cimo"
+
+LANGS = ("id", "en", "zh", "hi")
+LANG = (os.environ.get("CIMO_LANG") or "id").strip().lower()
+if LANG not in LANGS:
+    sys.exit(f"CIMO_LANG must be one of {', '.join(LANGS)} (got {LANG!r})")
+
+OUT = ROOT_PACK if LANG == "id" else ROOT_PACK / LANG
 BACKUP = OUT / "elevenlabs-backup"
 DRY = "--dry" in sys.argv
 FORCE = "--force" in sys.argv or os.environ.get("CIMO_FORCE") == "1"
 
+# Per-language voice. Emma is multilingual and already gives Cimo her identity,
+# so English keeps her; zh/hi get a native neural voice of the same warmth.
+DEFAULTS = {
+    "id": {"voice": "en-US-EmmaMultilingualNeural", "rate": "+20%", "pitch": "+60Hz",
+           "label": "Cimo Emma (hangat, dekat Kuon)"},
+    "en": {"voice": "en-US-EmmaMultilingualNeural", "rate": "+18%", "pitch": "+55Hz",
+           "label": "Cimo Emma (English)"},
+    "zh": {"voice": "zh-CN-XiaoxiaoNeural", "rate": "+12%", "pitch": "+25Hz",
+           "label": "Cimo Xiaoxiao (中文)"},
+    "hi": {"voice": "hi-IN-SwaraNeural", "rate": "+12%", "pitch": "+20Hz",
+           "label": "Cimo Swara (हिन्दी)"},
+}
+
 # Overridable so a voice can be auditioned without editing this file:
-#   CIMO_VOICE=ms-MY-YasminNeural CIMO_RATE=+12% CIMO_PITCH=+36Hz python tools/gen-voice-edge.py
-# With nothing set, the settings already stored in lines.json are reused — a bare
-# run must never silently switch the voice back to a default.
+#   CIMO_LANG=zh CIMO_VOICE=zh-CN-XiaoyiNeural CIMO_RATE=+10% python tools/gen-voice-edge.py
+# With nothing set, the settings already stored in the pack's lines.json are
+# reused — a bare run must never silently switch the voice back to a default.
 try:
     _cur = json.loads((OUT / "lines.json").read_text(encoding="utf-8"))
 except Exception:
     _cur = {}
 _cfg = _cur.get("settings") or {}
-VOICE = os.environ.get("CIMO_VOICE") or _cur.get("voice") or "id-ID-GadisNeural"
-RATE = os.environ.get("CIMO_RATE") or _cfg.get("rate") or "+2%"
-PITCH = os.environ.get("CIMO_PITCH") or _cfg.get("pitch") or "+0Hz"
+_dft = DEFAULTS[LANG]
+VOICE = os.environ.get("CIMO_VOICE") or _cur.get("voice") or _dft["voice"]
+RATE = os.environ.get("CIMO_RATE") or _cfg.get("rate") or _dft["rate"]
+PITCH = os.environ.get("CIMO_PITCH") or _cfg.get("pitch") or _dft["pitch"]
 TMP = OUT / ("_edge_tmp_" + re.sub(r"[^A-Za-z0-9]", "_", VOICE + RATE + PITCH))  # unique per setting — never reuse stale clips
 
+# Sentence punctuation, including CJK and Devanagari, used when a {name}
+# placeholder is cut out of a line.
+SENT = "。.!?！？।॥"
+COMMA = ",，、;；:："
+
 MOOD_LINES = {
-    "senang": {"pre": "Wah, kamu lagi senang ya! Coba yang manis dan segar,", "post": "bisa jadi pilihan."},
-    "sedih": {"pre": "Kamu lagi sedih ya? Peluk dulu. Coba yang hangat dan berkuah,", "post": "misalnya."},
-    "marah": {"pre": "Kamu lagi kesal ya? Tarik napas dulu. Coba yang pedas biar lega,", "post": "salah satunya."},
-    "bingung": {"pre": "Bingung mau makan apa? Aku pilihin yang aman, mulai dari", "post": "."},
+    "id": {
+        "senang": {"pre": "Wah, kamu lagi senang ya! Coba yang manis dan segar,", "post": "bisa jadi pilihan."},
+        "sedih": {"pre": "Kamu lagi sedih ya? Peluk dulu. Coba yang hangat dan berkuah,", "post": "misalnya."},
+        "marah": {"pre": "Kamu lagi kesal ya? Tarik napas dulu. Coba yang pedas biar lega,", "post": "salah satunya."},
+        "bingung": {"pre": "Bingung mau makan apa? Aku pilihin yang aman, mulai dari", "post": "."},
+    },
+    "en": {
+        "senang": {"pre": "You are happy today! Let us go sweet and fresh,", "post": "works well."},
+        "sedih": {"pre": "You are feeling sad? Here is a hug first. Something warm and soupy,", "post": "maybe."},
+        "marah": {"pre": "You are upset? Take a breath first. Something spicy to let it out,", "post": "one of them."},
+        "bingung": {"pre": "Not sure what to eat? I picked something safe, starting with", "post": "."},
+    },
+    "zh": {
+        "senang": {"pre": "你今天心情很好呀！吃点甜的、清爽的，", "post": "就不错。"},
+        "sedih": {"pre": "今天有点难过呀？先抱一下。吃点热汤类的，比如", "post": "。"},
+        "marah": {"pre": "生气了吗？先深呼吸。吃点辣的会舒服些，", "post": "就挺好。"},
+        "bingung": {"pre": "不知道吃什么吗？我帮你挑了稳妥的，先从", "post": "开始。"},
+    },
+    "hi": {
+        "senang": {"pre": "आज आप खुश हैं! कुछ मीठा और ताज़ा लीजिए,", "post": "ठीक रहेगा।"},
+        "sedih": {"pre": "आज उदास हैं? पहले एक गले लगाना। कुछ गरम सूप जैसा,", "post": "जैसे।"},
+        "marah": {"pre": "गुस्सा है? पहले गहरी साँस लें। कुछ तीखा मन हल्का करेगा,", "post": "जैसे।"},
+        "bingung": {"pre": "समझ नहीं आ रहा क्या खाएँ? मैंने आसान विकल्प चुना,", "post": "से शुरू करें।"},
+    },
 }
+
 FIXED = {
-    "greet": "Hai, aku Cimo. Lagi mood apa hari ini?",
-    "preview": "Hai, aku Cimo. Kalau kamu lagi capek, cerita aja. Aku dengerin sampai selesai.",
-    "added": "Sudah masuk keranjang.",
-    "saved": "Tersimpan.",
+    "id": {
+        "greet": "Hai, aku Cimo. Lagi mood apa hari ini?",
+        "preview": "Hai, aku Cimo. Kalau kamu lagi capek, cerita aja. Aku dengerin sampai selesai.",
+        "added": "Sudah masuk keranjang.",
+        "saved": "Tersimpan.",
+        "intro": "Aku Cimo. Aku bantu pilihin makanan sesuai perasaanmu hari ini.",
+    },
+    "en": {
+        "greet": "Hi, I am Cimo. What mood are you in today?",
+        "preview": "Hi, I am Cimo. If you are tired, just talk to me. I will listen to the end.",
+        "added": "Added to your cart.",
+        "saved": "Saved.",
+        "intro": "I am Cimo. I will pick food that fits how you feel today.",
+    },
+    "zh": {
+        "greet": "嗨，我是 Cimo。今天心情怎么样？",
+        "preview": "嗨，我是 Cimo。如果累了，就跟我说说。我会听你讲完。",
+        "added": "已经放进购物车了。",
+        "saved": "已经保存了。",
+        "intro": "我是 Cimo。我会根据你今天的心情帮你选食物。",
+    },
+    "hi": {
+        "greet": "नमस्ते, मैं Cimo हूँ। आज मन कैसा है?",
+        "preview": "नमस्ते, मैं Cimo हूँ। थके हो तो बस बताओ। मैं पूरा सुनूँगा।",
+        "added": "कार्ट में डाल दिया।",
+        "saved": "सेव हो गया।",
+        "intro": "मैं Cimo हूँ। आज आपका मन कैसा है, उसी हिसाब से खाना चुनूँगा।",
+    },
 }
+
+# order of the blocks inside src/chat.js
+BANK_ORDER = ["id", "en", "zh", "hi"]
 
 
 def pack_key(text):
-    """Same normalisation as packKey() in src/voice.js."""
+    """Same normalisation as packKey() in src/voice.js.
+
+    Marks (unicodedata category M) are kept: Devanagari vowels and CJK tone
+    marks are combining characters, and stripping them would collapse whole
+    Hindi lines into the same key.
+    """
     out = []
     for ch in str(text).lower():
         cat = unicodedata.category(ch)
-        out.append(ch if (cat[0] in ("L", "N") or ch.isspace()) else " ")
+        out.append(ch if (cat[0] in ("L", "N", "M") or ch.isspace()) else " ")
     return " ".join("".join(out).split())
 
 
-def chat_lines():
-    """Recover the ORIGINAL chat sentences (with punctuation) from chat.js."""
+def speakable(text):
+    """Turn a chat template into the sentence Cimo actually says.
+
+    {name} is cut out together with its punctuation, so the clip is name-free
+    and matches the same lookup key as the personalised line at runtime.
+    """
+    s = str(text)
+    s = re.sub(r"^\s*\{name\}\s*[" + SENT + COMMA + r"]*\s*", "", s)
+    # ", {name}" and "{name}," go first, so "Anytime, {name}." keeps its full stop
+    s = re.sub(r"\s*[" + COMMA + r"]\s*\{name\}", "", s)
+    s = re.sub(r"\{name\}\s*[" + COMMA + r"]\s*", "", s)
+    s = re.sub(r"\s*\{name\}\s*(?=[" + SENT + r"])", "", s)
+    s = re.sub(r"\{name\}", "", s)
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    return s.strip()
+
+
+def key_of(text):
+    return pack_key(speakable(text))
+
+
+def bank_block(lang):
     src = (ROOT / "src" / "chat.js").read_text(encoding="utf-8")
-    a, b = src.find("  id: {"), src.find("  en: {")
-    block = src[a:b] if a > -1 and b > a else src
+    a = src.find("const BANK = {")
+    if a < 0:
+        return ""
+    starts = {}
+    for L in BANK_ORDER:
+        i = src.find("\n  %s: {" % L, a)
+        if i > -1:
+            starts[L] = i
+    if lang not in starts:
+        return ""
+    start = starts[lang]
+    later = [v for v in starts.values() if v > start]
+    end = min(later) if later else src.find("\n};", start)
+    return src[start:(end if end > start else len(src))]
+
+
+def bank_lines(lang):
+    """Recover the chat sentences of one language, keyed by lookup key."""
+    block = bank_block(lang)
     result = {}
     for raw in re.findall(r"'((?:[^'\\]|\\.)*)'", block):
         s = raw.replace("\\'", "'").replace("\\n", " ")
         s = " ".join(s.split())
-        if len(s) < 6 or len(s) > 150 or not re.search(r"[a-zA-Z]", s):
+        if len(s) < 6 or len(s) > 150:
             continue
-        if re.match(r"^\s*\{name\}", s):
-            s = re.sub(r"^\s*\{name\}\s*[!,.?]?\s*", "", s)
-        else:
-            s = re.sub(r"\{name\}\s*!", "!", s)
-            s = re.sub(r",\s*\{name\}", "", s)
-            s = re.sub(r"\{name\},\s*", "", s)
-            s = re.sub(r"\{name\}", "kamu", s)
-        s = re.sub(r"\s+([!?.,])", r"\1", s)
-        s = " ".join(s.split()).strip()
+        if not re.search(r"\w", s, re.UNICODE):
+            continue
+        # {topic} is filled with arbitrary user text — it can never match a clip
+        if "{topic}" in s:
+            continue
+        s = speakable(s)
         if not s or "{" in s or "}" in s:
             continue
         s = s[0].upper() + s[1:]
-        result[pack_key(s)] = s
+        k = key_of(s)
+        if k in result and result[k] != s:
+            # two different sentences normalising to one key: the shorter one
+            # would shadow the other, so keep the first and say so out loud
+            print(f"  ! key collision in [{lang}]: {result[k][:44]!r} / {s[:44]!r}")
+            continue
+        result[k] = s
     return result
 
 
@@ -93,6 +224,15 @@ def dish_names():
     a = src.find("const MENU = [")
     block = src[a:src.find("\n];", a)] if a > -1 else ""
     return re.findall(r"\{id:'([^']+)',\s*name:'([^']+)'", block)
+
+
+def root_dishes():
+    """Shared dish clips: the Indonesian recordings, reused by every pack."""
+    try:
+        root_lines = json.loads((ROOT_PACK / "lines.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return dict(root_lines.get("dishes") or {})
 
 
 def jobs():
@@ -109,7 +249,7 @@ def jobs():
             return out
     manifest = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
     lines = json.loads((OUT / "lines.json").read_text(encoding="utf-8"))
-    chat = chat_lines()
+    chat = bank_lines(LANG)
     out = []
 
     # chat recordings: manifest key -> file; prefer the original punctuated text
@@ -120,30 +260,79 @@ def jobs():
         out.append((filename, text))
         used.add(filename)
 
-    # mood / fixed / dish recordings from lines.json
+    # mood / fixed recordings from lines.json
     for mood, seg in lines.get("moods", {}).items():
         for part in ("pre", "post"):
             f = seg.get(part)
             if f and f in used:
                 continue
-            t = MOOD_LINES.get(mood, {}).get(part, "")
-            if t and t != ".":
+            t = MOOD_LINES[LANG].get(mood, {}).get(part, "")
+            if t and re.search(r"\w", t, re.UNICODE):
                 out.append((f, t))
                 used.add(f)
     for key, f in lines.get("fixed", {}).items():
         if f and f not in used:
-            out.append((f, FIXED.get(key, "Hai, aku Cimo.")))
-            used.add(f)
-    for dish_id, name in dish_names():
-        f = lines.get("dishes", {}).get(dish_id)
-        if f and f not in used:
-            out.append((f, name))
+            out.append((f, FIXED[LANG].get(key, FIXED[LANG]["greet"])))
             used.add(f)
 
+    # dish clips are shared with the Indonesian pack — never re-render them here
+    if LANG == "id":
+        for dish_id, name in dish_names():
+            f = lines.get("dishes", {}).get(dish_id)
+            if f and f not in used:
+                out.append((f, name))
+                used.add(f)
+
     # the reference sample that gives Cimo her voice identity
-    if "cimo-voice.mp3" not in used:
+    if LANG == "id" and "cimo-voice.mp3" not in used:
         out.append(("cimo-voice.mp3", "Hai, aku Cimo. Temanmu yang suka nyari makanan sesuai mood kamu."))
     return out
+
+
+def build_pack():
+    """Text manifest for one language: every line Cimo can say, with a filename."""
+    chat = bank_lines(LANG)
+    manifest, items = {}, []
+    for key, text in sorted(chat.items()):
+        name = "c_" + hashlib.md5(key.encode("utf-8")).hexdigest()[:12] + ".mp3"
+        manifest[key] = name
+        items.append((name, text))
+    moods = {}
+    for mood, seg in MOOD_LINES[LANG].items():
+        moods[mood] = {}
+        for part in ("pre", "post"):
+            t = seg.get(part, "")
+            # a bare "." / "。" is a joiner, not a sentence: there is nothing to say
+            if not t or not re.search(r"\w", t, re.UNICODE):
+                continue
+            f = f"m_{mood}_{part}.mp3"
+            moods[mood][part] = f
+            items.append((f, t))
+
+    fixed = {}
+    for key in ("greet", "preview", "added", "saved", "intro"):
+        f = f"f_{key}.mp3"
+        fixed[key] = f
+        items.append((f, FIXED[LANG][key]))
+    fixed["home"] = fixed["greet"]
+
+    dishes = root_dishes()
+    if LANG != "id":
+        # bare filenames would resolve inside this pack — point at the shared clips
+        dishes = {k: "audio/cimo/" + v for k, v in dishes.items()}
+
+    lines = {
+        "lang": LANG,
+        "voice": VOICE,
+        "voiceName": os.environ.get("CIMO_VOICE_LABEL") or _dft["label"],
+        "model": "edge-neural",
+        "moods": moods,
+        "dishes": dishes,
+        "fixed": fixed,
+        "settings": {"rate": RATE, "pitch": PITCH},
+        "dishVoice": {"voice": "ms-MY-YasminNeural", "pitch": "+5Hz", "rate": "+20%"},
+    }
+    return items, manifest, lines
 
 
 async def render(item, sem, done):
@@ -177,12 +366,19 @@ async def main_async(items):
 
 
 def main():
-    items = jobs()
-    print(f"voice pack: {len(items)} clips — {VOICE}, rate {RATE}, pitch {PITCH}")
+    # a per-language pack is generated from source; the Indonesian pack keeps
+    # its hand-maintained render-list.txt as the source of truth
+    if LANG == "id" and (OUT / "render-list.txt").exists():
+        items = jobs()
+        manifest = lines = None
+    else:
+        items, manifest, lines = build_pack()
+
+    print(f"voice pack [{LANG}]: {len(items)} clips — {VOICE}, rate {RATE}, pitch {PITCH}")
     if DRY:
-        for f, t in items[:10]:
-            print(f"  {f:<24} {t[:70]}")
-        print(f"  ... and {len(items)-10} more")
+        for f, t in items[:12]:
+            print(f"  {f:<22} {t[:64]}")
+        print(f"  ... and {len(items)-12} more")
         return
 
     done = asyncio.run(main_async(items))
@@ -205,12 +401,16 @@ def main():
     # so a rerun can reuse already-rendered clips instead of hitting TTS again.
 
     lines_path = OUT / "lines.json"
-    lines = json.loads(lines_path.read_text(encoding="utf-8"))
-    lines["voiceName"] = os.environ.get("CIMO_VOICE_LABEL", VOICE)
+    if lines is None:
+        lines = json.loads(lines_path.read_text(encoding="utf-8"))
+    lines["voiceName"] = os.environ.get("CIMO_VOICE_LABEL") or _dft["label"]
     lines["voice"] = VOICE
     lines["model"] = "edge-neural"
     lines["settings"] = {"rate": RATE, "pitch": PITCH}
     lines_path.write_text(json.dumps(lines, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if manifest is not None:
+        (OUT / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"selesai: {moved}/{len(items)} klip diganti. Backup asli di {BACKUP}")
 
 

@@ -153,10 +153,34 @@ set `window.CRAVEMOOD_API = 'https://api-kamu.example.com'` sebelum script utama
 
 ## 6. Catatan teknis
 
-**Suara.** Memakai `SpeechSynthesis`. Kualitas tergantung suara sistem — Chrome/Edge di Windows
-punya "Microsoft ... Natural/Neural", Android punya Google TTS. Untuk Hindi/中文 tanpa voice
-terpasang, browser akan memilih voice terdekat. Slider intonasi menaikkan pitch di akhir kalimat
-tanya dan menurunkannya di awal, supaya terdengar seperti orang berbicara, bukan membaca.
+**Suara.** Cimo memakai klip yang sudah dirender (bukan `SpeechSynthesis`), supaya suaranya
+sama di semua perangkat. Setiap bahasa punya paketnya sendiri:
+
+```
+audio/cimo/            Indonesia  — en-US-EmmaMultilingualNeural, +20%, +60Hz
+audio/cimo/en/         English    — en-US-EmmaMultilingualNeural, +18%, +55Hz
+audio/cimo/zh/         中文        — zh-CN-XiaoxiaoNeural,        +12%, +25Hz
+audio/cimo/hi/         हिन्दी       — hi-IN-SwaraNeural,           +12%, +20Hz
+```
+
+Tiap folder berisi `lines.json` (mood + baris tetap), `manifest.json` (balasan chat, kunci =
+teks yang dinormalkan) dan klipnya. Saat bahasa UI diganti, `Voice.set('lang', …)` memuat paket
+bahasa itu, jadi Cimo ikut berganti bahasa. Klip nama makanan tetap memakai suara Indonesia dan
+dipakai bersama semua paket, karena "Coto Makassar" adalah nama asing di bahasa mana pun.
+
+Regenerasi:
+
+```bash
+python tools/gen-voice-edge.py              # Indonesia
+CIMO_LANG=en python tools/gen-voice-edge.py # English
+CIMO_LANG=zh python tools/gen-voice-edge.py # 中文
+CIMO_LANG=hi python tools/gen-voice-edge.py # हिन्दी
+node tools/check-voice-lang.mjs http://127.0.0.1:8787/   # cek semua paket
+```
+
+Kalau satu baris tidak punya klip, bahasa Indonesia tetap diam (suara sistem pernah bikin Cimo
+terdengar robotik), sedangkan EN/中文/HI memakai suara sistem sebagai cadangan supaya tidak
+hening sama sekali.
 
 **Chat.** Tanpa API key, mesin lokal menangani ~40 intent (capek, sedih, marah, cemas, sepi,
 patah hati, kerja, kuliah, uang, keluarga, teman, kesehatan, insecure, makan, dll) dengan memori

@@ -8,7 +8,9 @@
     "start": "node server/server.js",
     "dev": "node build.mjs && node server/server.js",
     "voice": "node tools/gen-voice.mjs",
-    "voice:dry": "node tools/gen-voice.mjs --dry"
+    "voice:dry": "node tools/gen-voice.mjs --dry",
+    "voice:lang": "python tools/gen-voice-edge.py",
+    "voice:check": "node tools/check-voice-lang.mjs"
   },
   "engines": {
     "node": ">=18"
