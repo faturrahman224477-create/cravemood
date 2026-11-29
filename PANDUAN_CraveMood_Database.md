@@ -109,8 +109,53 @@ Tambah satu baris di `const PAKET` dalam `AppsScript_CraveMood.gs`, Save, lalu
 jalankan **CraveMood → Perbarui dropdown & dashboard**. Dropdown, dashboard, dan
 aturan nominal ikut menyesuaikan.
 
+## Menyetujui VIP setelah pembeli bayar
+
+Status VIP **ditentukan di sheet**, bukan di HP pembeli. Aplikasi membaca
+`status_langganan` + `tgl_berakhir_langganan` setiap kali dibuka.
+
+### Alur lengkapnya
+
+| # | Siapa | Yang terjadi |
+|---|---|---|
+| 1 | Pembeli | Bayar QRIS, lalu tekan **"Saya sudah bayar"** → baris baru masuk dengan status `Menunggu` (kuning) |
+| 2 | Kamu | Buka sheet, cari baris kuning itu, isi kolom `paket_langganan` → 1 Bulan / 3 Bulan / 12 Bulan |
+| 3 | Kamu | Klik baris itu → menu **CraveMood → Setujui VIP baris terpilih** |
+| 4 | Otomatis | `tgl_mulai` = hari ini, `tgl_berakhir` = +1/+3/+12 bulan, nominal terisi, status jadi `Aktif` (hijau) |
+| 5 | Pembeli | Buka / reload aplikasi → VIP langsung aktif |
+
+Langkah 3 juga bisa dilakukan manual: ubah `status_langganan` jadi `Aktif`.
+Begitu status diubah, tanggal dan nominal yang masih kosong ikut terisi.
+
+**Mencabut VIP:** ubah `status_langganan` di baris persetujuan itu jadi
+`Nonaktif`. Jangan menambah baris baru — cukup ubah baris yang sama.
+
+### Kenapa ada satu langkah manual
+
+QRIS yang dipakai adalah **QRIS statis** — tidak ada tag nominal dan tidak ada
+notifikasi ke siapa pun saat uang masuk. Jadi sistem tidak bisa tahu sendiri
+kapan seseorang membayar; hanya kamu (atau bank) yang bisa melihat mutasi.
+
+Kalau nanti mau benar-benar 0 langkah manual, perlu payment gateway yang punya
+webhook (Midtrans / Xendit / Duitku). Saat itu terjadi, tinggal ganti isi
+`action=bayar` supaya status langsung `Aktif` dari callback gateway — sisa
+alurnya (aplikasi membaca sheet) tidak perlu diubah.
+
+### Kalau pembeli bilang sudah bayar tapi barisnya tidak muncul
+
+- Pastikan dia menekan tombol **"Saya sudah bayar"**, bukan menutup aplikasi
+  setelah scan.
+- Cek menu **CraveMood → Cek data**.
+- Klaim hanya tercatat kalau webhook sudah versi 2 (lihat `SCRIPT_VER` di
+  `AppsScript_CraveMood.gs`). Versi 1 tidak mengenal aksi `bayar`.
+
 ## Catatan penting
 
+- **Jangan menghapus header `email_gmail`.** Kalau sel E1 dihapus (Delete cells
+  → shift left), seluruh header bergeser satu kolom sementara data di bawahnya
+  tidak ikut — akibatnya kolom `paket_langganan` terbaca sebagai `Aktif`.
+  `upgradeSpreadsheet` akan mengembalikan urutan header yang benar, tapi lebih
+  aman tidak menyentuh baris 1.
 - Sheet kamu punya tab kosong pertama (mis. `Sheet1`). Data masuk ke tab
   **`Data_Pengunjung`**, bukan tab pertama itu. Hapus tab kosongnya kalau mengganggu.
 - Baris 2–4 berisi data uji saya (`Tes Webhook Cimo`, `Tes Browser Cimo`, `Tes Live Cimo`).

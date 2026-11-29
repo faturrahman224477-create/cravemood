@@ -148,12 +148,17 @@ const SpreadsheetApp = {
   BorderStyle: { SOLID: 1 },
   getUi: () => { throw new Error('no ui in mock'); }
 };
-const Utilities = { formatDate: (d, tz, f) => '2026-11-29' };
+const Utilities = { formatDate: (d, tz, f) => {
+  const p = n => String(n).padStart(2, '0');
+  if (f === 'yyyy-MM-dd') return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  if (f === 'HH:mm') return `${p(d.getHours())}:${p(d.getMinutes())}`;
+  return d.toISOString();
+} };
 
 /* ---------- load script ---------- */
 const src = fs.readFileSync('AppsScript_CraveMood.gs', 'utf8');
 const api = new Function('SpreadsheetApp', 'Utilities', 'console',
-  src + '\nreturn { setupSpreadsheet, upgradeSpreadsheet, onEdit, auditSheet, refreshStatus, migrasiPaketLama, cols_, addMonthsClamped_, letter_, paketCfg_, applyPaket_, migratePremium_, PAKET };'
+  src + '\nreturn { setupSpreadsheet, upgradeSpreadsheet, onEdit, auditSheet, refreshStatus, migrasiPaketLama, cols_, addMonthsClamped_, letter_, paketCfg_, applyPaket_, migratePremium_, cekVip_, handle_, PAKET };'
 )(SpreadsheetApp, Utilities, console);
 
 /* ---------- run ---------- */
@@ -210,6 +215,34 @@ d.getRange(4, c.status).setValue('Aktif');
 console.log('\n=== refreshStatus (baris 4 dipaksa kadaluarsa 15 Jan 2026) ===');
 console.log(api.refreshStatus());
 console.log(' status baris 2:', d.getRange(2, c.status).getValue(), '| baris 4:', d.getRange(4, c.status).getValue(), '(harus Kadaluarsa)');
+
+console.log('\n=== cekVip ===');
+// baris 4 = USR-3 (Rizky): jadikan 3 Bulan aktif
+d.getRange(4, c.paket).setValue('3 Bulan');
+d.getRange(4, c.mulai).setValue(new Date(2026, 10, 20));
+api.onEdit({ source: ss, range: d.getRange(4, c.paket) });
+console.log(' setelah setujui   :', JSON.stringify(api.cekVip_({ user_id: 'USR-3' })));
+// login lagi -> baris baru Nonaktif/Free di bawahnya
+data.appendRow(['SES-9', 'USR-3', 'Rizky', '628133', '', '2026-11-29', '10:00 WITA', 'Direct', 'Mobile', 'id', 'chat', 'def', '', 0, 0, '', '', 'Tidak', '-', 'Nonaktif', 'Free', '', '', '-', '-', 0, 0, 0, '-']);
+console.log(' setelah login lagi:', JSON.stringify(api.cekVip_({ user_id: 'USR-3' })));
+console.log(' user lain         :', JSON.stringify(api.cekVip_({ user_id: 'USR-2' })));
+// klaim bayar -> Menunggu
+data.appendRow(['SES-10', 'USR-2', 'Nurul', '628122', '', '2026-11-29', '10:05 WITA', 'Direct', 'Mobile', 'id', 'chat', 'def', '', 0, 0, '', '', 'Tidak', '-', 'Menunggu', '1 Bulan', '', '', 'QRIS', '-', 19000, 0, 0, 'klaim_bayar X']);
+console.log(' klaim menunggu    :', JSON.stringify(api.cekVip_({ user_id: 'USR-2' })));
+// cabut persetujuan
+const lastRow = d.getLastRow();
+d.getRange(4, c.status).setValue('Nonaktif');
+console.log(' setelah dicabut   :', JSON.stringify(api.cekVip_({ user_id: 'USR-3' })));
+
+console.log('\n=== handle_ ===');
+const rowBefore = d.getLastRow();
+const r1 = api.handle_({ action: 'bayar', user_id: 'USR-9', nama_lengkap: 'Tes Bayar', nomor_wa: 'bukan-nomor', paket_langganan: '1 Bulan', pendapatan_langganan_rp: '19000' });
+const afterPay = d.getLastRow();
+console.log(' bayar  :', r1.status, '|', r1.message, '| baris', rowBefore, '->', afterPay);
+const lr = d.getRange(afterPay, 1, 1, 29).getValues()[0];
+console.log('          status =', lr[c.status - 1], '| paket =', lr[c.paket - 1], '| nominal =', lr[c.pendapatan - 1], '| metode =', lr[c.metode - 1]);
+const r2 = api.handle_({ action: 'aksi_ngawur', user_id: 'USR-9' });
+console.log(' ngawur :', r2.status, '|', r2.message, '| baris tetap', d.getLastRow());
 
 console.log('\n=== audit ===');
 console.log(api.auditSheet());

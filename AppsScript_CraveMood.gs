@@ -40,6 +40,11 @@ const PAKET_SHEET = 'Daftar_Paket';
 const DASH_SHEET = 'Dashboard_Ringkasan';
 const TZ = 'Asia/Makassar'; // WITA = GMT+8
 
+/* Naikkan kalau ada aksi webhook baru. Aplikasi mengecek angka ini dulu,
+   supaya versi lama tidak menerima aksi yang belum dikenalinya (versi lama
+   akan menyimpannya sebagai baris kunjungan biasa). */
+const SCRIPT_VER = 2;
+
 // 29 kolom sesuai urutan header di sheet
 const HEADERS = [
   'session_id', 'user_id', 'nama_lengkap', 'nomor_wa', 'email_gmail', 'tanggal',
@@ -66,7 +71,7 @@ const PAKET = [
 ];
 
 const PAKET_HEADERS = ['Kode', 'Nama Paket', 'Durasi (bulan)', 'Durasi (hari)', 'Harga (Rp)', 'Catatan'];
-const STATUS_LIST = ['Aktif', 'Nonaktif', 'Kadaluarsa', 'Trial'];
+const STATUS_LIST = ['Aktif', 'Menunggu', 'Kadaluarsa', 'Nonaktif', 'Trial'];
 const METODE_LIST = ['QRIS', 'GoPay', 'OVO', 'DANA', 'ShopeePay', 'Transfer Bank', '-'];
 const PLATFORM_LIST = ['ShopeeFood', 'GrabFood', 'GoFood', '-'];
 const YA_TIDAK = ['Ya', 'Tidak'];
@@ -103,6 +108,7 @@ function onOpen() {
     SpreadsheetApp.getUi()
       .createMenu('CraveMood')
       .addItem('Perbarui dropdown & dashboard', 'upgradeSpreadsheet')
+      .addItem('Setujui VIP baris terpilih', 'approveVip')
       .addItem('Perbarui status dari tanggal', 'refreshStatus')
       .addItem('Rapikan paket lama (Premium → 1 Bulan)', 'migrasiPaketLama')
       .addSeparator()
@@ -249,7 +255,9 @@ function auditSheet() {
     const paket = String(row[c.paket - 1] || '').trim();
     const status = String(row[c.status - 1] || '').trim();
     if (!known.includes(paket) && paket !== '') problems.push('baris ' + n + ': paket "' + paket + '" tidak ada di Daftar_Paket');
-    if (paket && paket !== 'Free' && !row[c.mulai - 1]) problems.push('baris ' + n + ': paket berbayar tanpa tgl_mulai');
+    if (paket && paket !== 'Free' && status !== 'Menunggu' && !row[c.mulai - 1]) {
+      problems.push('baris ' + n + ': paket berbayar tanpa tgl_mulai');
+    }
     if (paket === 'Free' && row[c.akhir - 1]) problems.push('baris ' + n + ': paket Free tapi ada tgl_berakhir');
     if (!STATUS_LIST.includes(status) && status !== '') problems.push('baris ' + n + ': status "' + status + '" tidak dikenal');
   });
@@ -279,50 +287,63 @@ function onEdit(e) {
 
     const c = cols_(sh);
     const col = e.range.getColumn();
-    if (col !== c.paket && col !== c.mulai) return;
+    if (col !== c.paket && col !== c.mulai && col !== c.status) return;
 
     const r1 = e.range.getRow();
     const n = e.range.getNumRows();
     const today = startOfToday_();
+    /* edit pada kolom status = owner menyetujui / mencabut, jadi tanggal dan
+       nominal yang sudah ada JANGAN ditimpa — hanya yang kosong dilengkapi */
+    const fillOnly = (col === c.status);
     for (let i = 0; i < n; i++) {
       const row = r1 + i;
       if (row < 2) continue;
-      applyPaket_(sh, row, c, today);
+      applyPaket_(sh, row, c, today, fillOnly);
     }
   } catch (err) {
     // jangan pernah mengganggu user karena trigger ini
   }
 }
 
-/** Isi tgl_berakhir, status, pendapatan, dan tanggal mulai untuk satu baris. */
-function applyPaket_(sh, row, c, today) {
+/** Isi tgl_berakhir, status, pendapatan, dan tanggal mulai untuk satu baris.
+ *  fillOnly = true → hanya melengkapi sel yang masih kosong (dipakai saat
+ *  owner mengubah kolom status, supaya tanggal yang sudah diatur tidak hilang). */
+function applyPaket_(sh, row, c, today, fillOnly) {
   const paketRaw = String(sh.getRange(row, c.paket).getDisplayValue()).trim();
   const cfg = paketCfg_(paketRaw);
   if (!cfg) return; // paket tidak dikenal → biarkan apa adanya
 
   const mulaiCell = sh.getRange(row, c.mulai);
   let mulai = mulaiCell.getValue();
-  if (!(mulai instanceof Date) || isNaN(mulai.getTime())) mulai = new Date(today);
+  const hasMulai = (mulai instanceof Date) && !isNaN(mulai.getTime());
+  if (!hasMulai) {
+    if (fillOnly) return; // tidak ada dasar untuk menghitung
+    mulai = new Date(today);
+  }
   mulai = new Date(mulai.getFullYear(), mulai.getMonth(), mulai.getDate());
   mulaiCell.setNumberFormat('yyyy-mm-dd');
-  mulaiCell.setValue(mulai);
+  if (!hasMulai) mulaiCell.setValue(mulai);
 
   const akhirCell = sh.getRange(row, c.akhir);
   akhirCell.setNumberFormat('yyyy-mm-dd');
+  const curAkhir = akhirCell.getValue();
+  const hasAkhir = (curAkhir instanceof Date) && !isNaN(curAkhir.getTime());
 
   if (cfg.bulan <= 0) {
     // Free: tidak punya masa aktif
-    akhirCell.setValue('');
+    if (!fillOnly || !hasAkhir) akhirCell.setValue('');
     sh.getRange(row, c.pendapatan).setValue(0);
-    sh.getRange(row, c.status).setValue('Aktif');
+    if (!fillOnly) sh.getRange(row, c.status).setValue('Aktif');
     sh.getRange(row, c.perpanjang).setValue('-');
     return;
   }
 
-  const akhir = addMonthsClamped_(mulai, cfg.bulan);
-  akhirCell.setValue(akhir);
-  sh.getRange(row, c.pendapatan).setValue(cfg.harga);
-  sh.getRange(row, c.status).setValue(akhir.getTime() >= today.getTime() ? 'Aktif' : 'Kadaluarsa');
+  const akhir = hasAkhir && fillOnly ? curAkhir : addMonthsClamped_(mulai, cfg.bulan);
+  if (!hasAkhir || !fillOnly) akhirCell.setValue(akhir);
+  if (!fillOnly) sh.getRange(row, c.pendapatan).setValue(cfg.harga);
+  if (!fillOnly) {
+    sh.getRange(row, c.status).setValue(akhir.getTime() >= today.getTime() ? 'Aktif' : 'Kadaluarsa');
+  }
   if (!String(sh.getRange(row, c.perpanjang).getDisplayValue()).trim()) {
     sh.getRange(row, c.perpanjang).setValue('Manual');
   }
@@ -457,6 +478,7 @@ function styleSheet_(sh, c) {
 
   if (c.status) {
     rules.push(cfText_(rng('status'), 'Aktif', C.mint, '#145c43'));
+    rules.push(cfText_(rng('status'), 'Menunggu', C.amber, '#7a4b00'));
     rules.push(cfText_(rng('status'), 'Kadaluarsa', C.red, '#8a1f2d'));
     rules.push(cfText_(rng('status'), 'Nonaktif', C.grey, '#6b6478'));
     rules.push(cfText_(rng('status'), 'Trial', C.amber, '#7a4b00'));
@@ -620,6 +642,107 @@ function addMonthsClamped_(d, months) {
 }
 
 /* =========================================================================
+   5b. STATUS VIP — dibaca aplikasi, ditentukan sheet
+   ========================================================================= */
+
+/**
+ * Dipanggil aplikasi: action=cek_vip&user_id=...
+ * VIP aktif kalau ADA minimal satu baris milik user itu dengan
+ *   status = Aktif, paket berbayar, dan tgl_berakhir belum lewat.
+ *
+ * Kenapa "ada minimal satu baris", bukan "baris terakhir": setiap login
+ * menambah baris baru (status Nonaktif, paket Free). Kalau memakai baris
+ * terakhir, VIP orang akan hilang sendiri begitu dia login lagi.
+ * Mencabut VIP = ubah baris persetujuannya jadi Nonaktif, maka tidak ada
+ * lagi baris Aktif yang tersisa.
+ */
+function cekVip_(p) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = dataSheet_(ss);
+  const empty = { status: 'success', vip: false, paket: '', sampai: '', menunggu: false };
+  if (!sh) return empty;
+
+  const c = cols_(sh);
+  const uid = clean_(p.user_id);
+  const wa = clean_(p.nomor_wa);
+  if (!uid && !wa) return empty;
+
+  const last = sh.getLastRow();
+  if (last < 2) return empty;
+  const rows = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+  const today = startOfToday_();
+  let best = null;
+  let menunggu = false;
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowUid = String(row[c.uid - 1] || '').trim();
+    const rowWa = String(row[c.wa - 1] || '').trim();
+    const mine = (uid && rowUid === uid) || (wa && rowWa === wa);
+    if (!mine) continue;
+
+    const status = String(row[c.status - 1] || '').trim();
+    if (status === 'Menunggu') { menunggu = true; continue; }
+    if (status !== 'Aktif') continue;
+
+    const cfg = paketCfg_(row[c.paket - 1]);
+    if (!cfg || cfg.bulan <= 0) continue;
+    const akhir = row[c.akhir - 1];
+    if (!(akhir instanceof Date) || akhir.getTime() < today.getTime()) continue;
+
+    if (!best || akhir.getTime() > best.akhir.getTime()) {
+      best = { paket: cfg.kode, akhir: akhir, mulai: row[c.mulai - 1] };
+    }
+  }
+
+  return {
+    status: 'success',
+    vip: !!best,
+    paket: best ? best.paket : '',
+    sampai: best ? Utilities.formatDate(best.akhir, TZ, 'yyyy-MM-dd') : '',
+    mulai: (best && best.mulai instanceof Date) ? Utilities.formatDate(best.mulai, TZ, 'yyyy-MM-dd') : '',
+    menunggu: !best && menunggu
+  };
+}
+
+/**
+ * Menu: setujui baris yang sedang dipilih.
+ * Pilih paketnya dulu di kolom paket_langganan, lalu jalankan ini —
+ * tanggal mulai, tanggal berakhir, nominal, dan status Aktif terisi sekaligus.
+ */
+function approveVip() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = dataSheet_(ss);
+  if (!sh) throw new Error('Tab "' + SHEET_NAME + '" tidak ditemukan.');
+  const c = cols_(sh);
+  const row = sh.getActiveRange().getRow();
+  if (row < 2) throw new Error('Klik dulu salah satu baris data (bukan baris judul).');
+
+  const paket = String(sh.getRange(row, c.paket).getDisplayValue()).trim();
+  const cfg = paketCfg_(paket);
+  if (!cfg || cfg.bulan <= 0) {
+    throw new Error('Baris ' + row + ': paketnya masih "' + (paket || 'kosong') +
+      '". Pilih 1 Bulan / 3 Bulan / 12 Bulan dulu di kolom paket_langganan.');
+  }
+
+  const today = startOfToday_();
+  const mulaiCell = sh.getRange(row, c.mulai);
+  if (!(mulaiCell.getValue() instanceof Date)) {
+    mulaiCell.setNumberFormat('yyyy-mm-dd');
+    mulaiCell.setValue(today);
+  }
+  applyPaket_(sh, row, c, today, false);
+  sh.getRange(row, c.status).setValue('Aktif');
+
+  const nama = String(sh.getRange(row, c.nama).getDisplayValue()).trim();
+  const msg = 'Baris ' + row + (nama ? ' (' + nama + ')' : '') + ' disetujui: ' +
+    cfg.kode + ', sampai ' + Utilities.formatDate(
+      addMonthsClamped_(mulaiCell.getValue(), cfg.bulan), TZ, 'yyyy-MM-dd') + '.';
+  try { ss.toast(msg, 'CraveMood', 8); } catch (e) {}
+  return msg;
+}
+
+/* =========================================================================
    6. WEBHOOK (tidak berubah)
    ========================================================================= */
 
@@ -647,7 +770,7 @@ function doGet(e) {
   const q = (e && e.parameters) ? e.parameters : {};
   const p = {};
   Object.keys(q).forEach(k => { if (k !== 'callback') p[k] = String(q[k][0]); });
-  const result = (p.action || '') ? handle_(p) : { status: 'ok', message: 'CraveMood webhook aktif. Kirim POST atau GET+callback.' };
+  const result = (p.action || '') ? handle_(p) : { status: 'ok', message: 'CraveMood webhook aktif. Kirim POST atau GET+callback.', ver: SCRIPT_VER };
   const cb = q.callback ? String(q.callback[0]) : '';
   if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(cb)) {
     return ContentService.createTextOutput(cb + '(' + JSON.stringify(result) + ')')
@@ -679,7 +802,13 @@ function parsePayload_(e) {
 
 function handle_(p) {
   const action = (p.action || 'kunjungan').toLowerCase();
+  if (action === 'cek_vip') return cekVip_(p);
+  /* aksi tak dikenal jangan pernah ditulis jadi baris kunjungan */
+  if (['daftar', 'cek', 'kunjungan', 'bayar'].indexOf(action) < 0) {
+    return { status: 'ok', message: 'Aksi tidak dikenal: ' + action, ver: SCRIPT_VER };
+  }
   const isRegister = (action === 'daftar' || action === 'cek');
+  const isPay = (action === 'bayar');
 
   // --- 1. Validasi nama (form dibatasi 3+ karakter, huruf/spasi) ---
   const nama = clean_(p.nama_lengkap);
@@ -698,7 +827,8 @@ function handle_(p) {
   // --- 3. Validasi + normalisasi nomor WA Indonesia ---
   const waRaw = clean_(p.nomor_wa);
   // tamu (guest) tidak punya nomor WA → izinkan kosong
-  const wa = waRaw ? normalizeWa_(waRaw) : { ok: true, value: '' };
+  // klaim bayar tidak boleh gagal hanya karena nomor tidak rapi
+  const wa = (waRaw && !isPay) ? normalizeWa_(waRaw) : { ok: true, value: waRaw };
   if (!wa.ok) return { status: 'error', message: wa.message };
 
   // --- 4. Cek duplikat untuk pendaftaran baru ---
@@ -742,11 +872,12 @@ function handle_(p) {
     clean_(p.merchant_tujuan),
     clean_(p.klik_order) || 'Tidak',
     clean_(p.platform_tujuan) || '-',
-    clean_(p.status_langganan) || (action === 'daftar' ? 'Aktif' : 'Nonaktif'),
+    isPay ? 'Menunggu'
+      : (clean_(p.status_langganan) || (action === 'daftar' ? 'Aktif' : 'Nonaktif')),
     clean_(p.paket_langganan) || 'Free',
     clean_(p.tgl_mulai_langganan),
     clean_(p.tgl_berakhir_langganan),
-    clean_(p.metode_pembayaran) || '-',
+    isPay ? (clean_(p.metode_pembayaran) || 'QRIS') : (clean_(p.metode_pembayaran) || '-'),
     clean_(p.status_perpanjangan) || '-',
     num_(p.pendapatan_langganan_rp),
     num_(p.estimasi_komisi_afiliasi_rp),
@@ -758,7 +889,10 @@ function handle_(p) {
 
   return {
     status: 'success',
-    message: action === 'cek' ? 'Data valid, siap disimpan.' : (action === 'daftar' ? 'Pendaftaran berhasil. Data tersimpan.' : 'Kunjungan tercatat.'),
+    message: action === 'cek' ? 'Data valid, siap disimpan.'
+      : action === 'bayar' ? 'Klaim pembayaran tercatat. Menunggu verifikasi pemilik.'
+      : action === 'daftar' ? 'Pendaftaran berhasil. Data tersimpan.'
+      : 'Kunjungan tercatat.',
     data: {
       session_id: id, user_id: uid, tanggal: tanggal, waktu_akses: waktu,
       nomor_wa: wa.value, email_gmail: email, row: sh.getLastRow()

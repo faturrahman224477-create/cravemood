@@ -64,6 +64,43 @@ function reportToSheet(action, user, attempt) {
   });
 }
 
+/* ===== VIP dibaca dari sheet =====
+   Status VIP ditentukan di spreadsheet (status_langganan + tgl_berakhir),
+   bukan di perangkat. Tanpa langkah ini, mengubah status di sheet tidak
+   berpengaruh apa pun — aplikasi hanya tahu VIP yang dibeli di HP itu sendiri.
+
+   PENTING: webhook versi lama tidak mengenal aksi "cek_vip" dan akan
+   menyimpannya sebagai baris kunjungan (baris sampah). Jadi kita tanya dulu
+   versi server lewat panggilan tanpa aksi; cek_vip hanya dikirim kalau >= 2. */
+let _sheetVer = 0;
+function sheetVer(cb) {
+  if (_sheetVer) return cb(_sheetVer);
+  if (!SHEET_WEBHOOK_URL) return cb(0);
+  sheetCall({}, res => {
+    _sheetVer = (res && res.ver) ? Number(res.ver) : 1;
+    cb(_sheetVer);
+  });
+}
+
+function refreshVip(cb) {
+  const u = App.user;
+  if (!u || !u.id || !SHEET_WEBHOOK_URL) { if (cb) cb(false); return; }
+  sheetVer(v => {
+    if (v < 2) { if (cb) cb(false); return; }
+    sheetCall({ action: 'cek_vip', user_id: u.id, nomor_wa: u.contact || '' }, res => {
+      if (!res || res.status !== 'success') { if (cb) cb(false); return; }
+      const on = !!res.vip;
+      const changed = !!u.vip !== on;
+      App.vipMenunggu = !!res.menunggu;
+      App.vipSampai = res.sampai || null;
+      u.vip = on;
+      u.vip_expiry = res.sampai || null;
+      try { DB.setVip(u.id, on, res.sampai || null); } catch (e) {}
+      if (cb) cb(changed);
+    });
+  });
+}
+
 /* ===== Google Sign-In =====
    Butuh OAuth Client ID dari Google Cloud Console (lihat PANDUAN_Google_Login.md).
    Selama kosong, tombol Google disembunyikan supaya tidak jadi jalan buntu. */
@@ -1386,6 +1423,22 @@ async function submitVipPayment(pkg) {
     });
     if (r.ok) {
       SFX.play('success');
+      /* catat klaim ke sheet supaya pemilik melihatnya sebagai "Menunggu" —
+         status VIP sendiri baru aktif setelah pemilik menyetujui.
+         Dilewati kalau webhook masih versi lama (akan jadi baris sampah). */
+      sheetVer(v => {
+        if (v < 2) return;
+        sheetCall({
+          action: 'bayar',
+          user_id: App.user.id,
+          nama_lengkap: App.user.name || '',
+          nomor_wa: App.user.contact || '',
+          paket_langganan: pkg.label,
+          pendapatan_langganan_rp: pkg.price,
+          metode_pembayaran: 'QRIS',
+          titik_putus_terakhir: 'klaim_bayar ' + orderId,
+        }, () => {});
+      });
       vipStep = 'pending'; renderVipModal();
     } else { toast(t('vip_tx_fail')); }
   } catch (e) { toast(t('vip_pay_fail')); }
@@ -2360,6 +2413,11 @@ function boot2() {
   const hash = (location.hash || '#/home').replace('#/', '');
   currentView = RENDER[hash] ? hash : 'home';
   render();
+  /* VIP ditentukan sheet: cek tanpa menahan tampilan, render ulang kalau berubah
+     (mis. owner baru menyetujui pembayaran di spreadsheet) */
+  if (App.user && !App.user.guest) {
+    refreshVip(changed => { if (changed) { try { render(); } catch (e) {} } });
+  }
   updateCartBar();
   if (App.user) DB.touch(App.user.id).catch(() => {});
   // seed a mood for today so the recap is alive

@@ -153,8 +153,8 @@ def add_dv(formula, cells, title, prompt):
 
 add_dv("'Daftar_Paket'!$A$2:$A$5", 'U2:U%d' % LIMIT, 'Paket langganan',
        'Pilih: Free / 1 Bulan / 3 Bulan / 12 Bulan')
-add_dv('"Aktif,Nonaktif,Kadaluarsa,Trial"', 'T2:T%d' % LIMIT, 'Status langganan',
-       'Aktif = masih berjalan, Kadaluarsa = lewat tanggal')
+add_dv('"Aktif,Menunggu,Kadaluarsa,Nonaktif,Trial"', 'T2:T%d' % LIMIT, 'Status langganan',
+       'Aktif = berjalan, Menunggu = klaim bayar belum disetujui')
 add_dv('"Ya,Tidak"', 'R2:R%d' % LIMIT, 'Klik order', 'Apakah user klik tombol order?')
 add_dv('"ShopeeFood,GrabFood,GoFood,-"', 'S2:S%d' % LIMIT, 'Platform', 'Platform order tujuan')
 add_dv('"QRIS,GoPay,OVO,DANA,ShopeePay,Transfer Bank,-"', 'X2:X%d' % LIMIT,
@@ -169,6 +169,7 @@ def rule_text(rng, text, bg, fg):
 
 
 rule_text('T2:T%d' % LIMIT, 'Aktif', MINT, '145C43')
+rule_text('T2:T%d' % LIMIT, 'Menunggu', AMBER, '7A4B00')
 rule_text('T2:T%d' % LIMIT, 'Kadaluarsa', RED, '8A1F2D')
 rule_text('T2:T%d' % LIMIT, 'Nonaktif', GREY, '6B6478')
 rule_text('T2:T%d' % LIMIT, 'Trial', AMBER, '7A4B00')
