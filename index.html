@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1795948743813">
+<meta name="build" content="1795957863818">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -1289,16 +1289,18 @@ body{
 .fc-top{display:flex}
 .fc-badge{background:rgba(255,255,255,.78);color:var(--ci,#8a5a2a);border-radius:99px;
   padding:4px 11px;font:600 .68rem Fredoka}
-.fc-slot{
-  border:1.5px dashed rgba(58,33,66,.22);border-radius:14px;background:rgba(255,255,255,.55);
-  padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
-}
+.fc-slot{border-radius:16px;background:rgba(255,255,255,.55);padding:8px;display:flex;flex-direction:column;gap:6px}
+.fc-photo{border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:168px;line-height:0;background:#fff}
+.fc-art{width:100%;height:100%;display:block}
 .fc-ico{width:24px;height:24px;fill:none;stroke:rgba(58,33,66,.45);stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
-.fc-slot b{font:600 .78rem Fredoka;color:#3a2142}
-.fc-plat{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:3px}
-.fc-plat span{display:inline-flex;align-items:center;gap:3px;font:600 .58rem Nunito;color:rgba(58,33,66,.72)}
-.fc-plat i{width:6px;height:6px;border-radius:50%;display:block}
+.fc-plat{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:1px}
+.fc-plat a,.fc-plat span{display:inline-flex;align-items:center;gap:3px;font:600 .58rem Nunito;
+  color:rgba(58,33,66,.72);text-decoration:none}
+.fc-plat a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.fc-plat a:active{opacity:.55}
+.fc-plat .off{opacity:.34}
+.fc-plat i{width:6px;height:6px;border-radius:50%;display:block;flex:none}
 .fc-name{font:700 1.06rem Fredoka;color:var(--ci,#8a5a2a);letter-spacing:-.2px;margin-top:2px}
 .fc-meta{font:700 .7rem Nunito;color:rgba(58,33,66,.62);line-height:1.4}
 .fc-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
@@ -1372,7 +1374,8 @@ body[data-view="spin"]{background-image:linear-gradient(180deg,#ffe4ee 0%,#fff0f
   background:color-mix(in srgb,var(--cb,#ffe9c9) 22%,#2a1730);box-shadow:0 8px 18px rgba(0,0,0,.3);
 }
 [data-theme=dark] .fc-badge{background:rgba(255,255,255,.14);color:var(--ink)}
-[data-theme=dark] .fc-slot{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22)}
+[data-theme=dark] .fc-slot{background:rgba(255,255,255,.06)}
+[data-theme=dark] .fc-plat a,[data-theme=dark] .fc-plat span{color:rgba(255,240,247,.72)}
 [data-theme=dark] .fc-slot b,[data-theme=dark] .fc-name{color:#ffe6f0}
 [data-theme=dark] .fc-meta,[data-theme=dark] .fc-plat span,[data-theme=dark] .fc-foot small{color:rgba(255,240,247,.7)}
 [data-theme=dark] .fc-price{color:#ffd9e6}
@@ -1762,6 +1765,157 @@ function foodEmoji(item, i) {
 }
 
 
+/* ===== food illustrations =====
+   The dataset has no photo column — its `url_tujuan` links are deep-links into
+   ShopeeFood/Grab/GoFood, not images. So every dish gets a drawn tile instead:
+   flat shapes on a pastel field, one palette per dish, ten base shapes.
+   No network, no image files, a couple of KB of markup per card. */
+
+const FOOD_TONES = [
+  { bg: '#FFE8C6', a: '#F5C377', b: '#D9903F', c: '#B96F2C' },
+  { bg: '#FFDCE8', a: '#FFAECB', b: '#EE6F99', c: '#D14E78' },
+  { bg: '#D8F1E2', a: '#9FD9B6', b: '#55B185', c: '#338A60' },
+  /* the two cool fields keep their cool background but take warm food — a blue
+     tahu or a purple fish reads as "wrong dish", not as a style */
+  { bg: '#DBE9FF', a: '#FFD79A', b: '#F0B25C', c: '#C8862F' },
+  { bg: '#EADFFF', a: '#F0BFA8', b: '#CE8A6A', c: '#A2604A' },
+  { bg: '#FFE7D2', a: '#FFCB9C', b: '#E1955F', c: '#C06F3B' },
+];
+
+const SHADOW = '<ellipse cx="100" cy="168" rx="56" ry="9" fill="rgba(58,33,66,.10)"/>';
+
+const FOOD_SHAPES = {
+  /* bowl of broth with chunks floating and a little steam */
+  soup(t) {
+    return SHADOW + `
+      <path d="M44 106h112c0 34-25 58-56 58s-56-24-56-58z" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <path d="M44 106h112c0 34-25 58-56 58s-56-24-56-58z" fill="${t.a}" opacity=".55"/>
+      <ellipse cx="100" cy="106" rx="56" ry="15" fill="${t.b}"/>
+      <ellipse cx="100" cy="106" rx="47" ry="11" fill="${t.c}" opacity=".40"/>
+      <rect x="68" y="99" width="21" height="14" rx="6" fill="#fff" opacity=".88"/>
+      <rect x="99" y="97" width="24" height="15" rx="7" fill="${t.a}"/>
+      <circle cx="90" cy="110" r="4" fill="#fff" opacity=".7"/>
+      <path d="M84 84c5-6-4-10 1-16M106 82c5-6-4-10 1-16" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  },
+  /* noodle bowl with an egg and a pair of chopsticks */
+  noodle(t) {
+    return SHADOW + `
+      <rect x="118" y="44" width="5" height="72" rx="2.5" fill="#C98A5A" transform="rotate(14 120 80)"/>
+      <rect x="131" y="42" width="5" height="72" rx="2.5" fill="#B9794B" transform="rotate(14 133 78)"/>
+      <path d="M46 108h108c0 32-24 56-54 56s-54-24-54-56z" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <ellipse cx="100" cy="108" rx="54" ry="14" fill="${t.b}"/>
+      <ellipse cx="100" cy="108" rx="46" ry="10" fill="${t.c}" opacity=".32"/>
+      <path d="M62 108c8-6 18 6 26 0s18-6 26 0 16 6 22 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".92"/>
+      <path d="M64 117c8-5 18 5 26 0s18-5 26 0 15 5 21 0" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".7"/>
+      <circle cx="119" cy="99" r="12" fill="#fff"/>
+      <circle cx="119" cy="99" r="5.5" fill="#FFC84D"/>`;
+  },
+  /* plate of rice with toppings and cucumber */
+  rice(t) {
+    return SHADOW + `
+      <ellipse cx="100" cy="133" rx="62" ry="24" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <ellipse cx="100" cy="131" rx="56" ry="20" fill="${t.a}" opacity=".32"/>
+      <path d="M66 128c0-20 15-34 34-34s34 14 34 34z" fill="#fff"/>
+      <path d="M74 126c0-14 11-24 26-24s26 10 26 24z" fill="#FFF8E8"/>
+      <rect x="78" y="104" width="23" height="15" rx="6" fill="${t.b}"/>
+      <rect x="103" y="109" width="18" height="12" rx="5" fill="${t.c}" opacity=".85"/>
+      <circle cx="96" cy="97" r="5" fill="${t.b}"/>
+      <circle cx="128" cy="120" r="8" fill="#9FDCB4"/>
+      <circle cx="128" cy="120" r="3.6" fill="#D9F5E4"/>`;
+  },
+  /* grilled piece with char lines, sambal and a lime wedge */
+  grill(t) {
+    return SHADOW + `
+      <ellipse cx="100" cy="136" rx="58" ry="22" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <rect x="60" y="98" width="62" height="35" rx="13" fill="${t.c}"/>
+      <rect x="60" y="98" width="62" height="35" rx="13" fill="${t.b}" opacity=".45"/>
+      <path d="M69 104l9 23M83 102l9 25M97 102l9 25" stroke="#7A4A2A" stroke-width="3" opacity=".32" stroke-linecap="round"/>
+      <ellipse cx="141" cy="128" rx="16" ry="9" fill="#F2705E"/>
+      <ellipse cx="141" cy="126" rx="11" ry="6" fill="#FF8C74"/>
+      <path d="M49 128a13 13 0 0 1 17 0 13 13 0 0 1-17 0z" fill="#8FD86E"/>`;
+  },
+  /* bowl of leaves, tomato and dressing */
+  salad(t) {
+    return SHADOW + `
+      <path d="M48 110h104c0 32-23 54-52 54s-52-22-52-54z" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <ellipse cx="100" cy="110" rx="52" ry="14" fill="${t.a}" opacity=".5"/>
+      <circle cx="79" cy="104" r="14" fill="#7FD3A2"/>
+      <circle cx="103" cy="97" r="16" fill="#98E0B6"/>
+      <circle cx="122" cy="108" r="12" fill="#6FC894"/>
+      <circle cx="94" cy="113" r="6" fill="#F2705E"/>
+      <circle cx="112" cy="117" r="5" fill="#FFD166"/>
+      <path d="M85 96c6-4 12 2 18-2" stroke="#FFF3D6" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  },
+  /* bowl of cut fruit with ice */
+  fruit(t) {
+    return SHADOW + `
+      <path d="M50 112h100c0 30-22 52-50 52s-50-22-50-52z" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <ellipse cx="100" cy="112" rx="50" ry="13" fill="${t.a}" opacity=".45"/>
+      <path d="M71 108a15 15 0 0 1 30 0z" fill="#FF9F5A"/>
+      <path d="M102 104a14 14 0 0 1 28 0z" fill="#F2705E"/>
+      <path d="M84 119a12 12 0 0 1 24 0z" fill="#FFD166"/>
+      <circle cx="119" cy="121" r="7" fill="#A8E06A"/>
+      <rect x="62" y="99" width="10" height="10" rx="3" fill="#fff" opacity=".75" transform="rotate(-14 67 104)"/>`;
+  },
+  /* paper wrap of fried snacks with a chilli */
+  snack(t) {
+    return SHADOW + `
+      <path d="M56 120h88l-8 44H64z" fill="#fff"/>
+      <path d="M56 120h88l-8 44H64z" fill="${t.a}" opacity=".30"/>
+      <path d="M56 120h88l6-11H50z" fill="#FFF6E6"/>
+      <rect x="70" y="96" width="26" height="18" rx="9" fill="${t.b}" transform="rotate(-8 83 105)"/>
+      <rect x="98" y="92" width="28" height="19" rx="9" fill="${t.c}" transform="rotate(7 112 101)"/>
+      <rect x="86" y="81" width="24" height="16" rx="8" fill="${t.b}" opacity=".85"/>
+      <path d="M129 82c8 2 11 10 6 16" stroke="#E0533F" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  },
+  /* layered sweet slice on a plate */
+  dessert(t) {
+    return SHADOW + `
+      <ellipse cx="100" cy="140" rx="56" ry="18" fill="#fff" stroke="rgba(58,33,66,.10)" stroke-width="1.6"/>
+      <path d="M70 132l14-52h32l14 52z" fill="${t.a}"/>
+      <path d="M74 118h52l2 14H72z" fill="#fff" opacity=".85"/>
+      <path d="M76 104h48l2 12H74z" fill="${t.b}" opacity=".8"/>
+      <path d="M78 95c8-6 14 4 22-2s14 4 20-2" stroke="#FFF6E0" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="100" cy="70" r="6" fill="#F2705E"/>`;
+  },
+  /* tall glass with ice and a straw */
+  drink(t) {
+    return '<ellipse cx="100" cy="172" rx="34" ry="7" fill="rgba(58,33,66,.10)"/>' + `
+      <rect x="112" y="42" width="6" height="62" rx="3" fill="#F2708F" transform="rotate(12 115 73)"/>
+      <path d="M74 64h52l-7 102a10 10 0 0 1-10 9H91a10 10 0 0 1-10-9z" fill="#fff"/>
+      <path d="M78 90h44l-5 76a10 10 0 0 1-10 9H93a10 10 0 0 1-10-9z" fill="${t.a}"/>
+      <path d="M78 90h44l-2 26H80z" fill="${t.b}" opacity=".5"/>
+      <rect x="86" y="104" width="12" height="12" rx="3" fill="#fff" opacity=".8" transform="rotate(-14 92 110)"/>
+      <rect x="102" y="120" width="11" height="11" rx="3" fill="#fff" opacity=".6" transform="rotate(10 107 125)"/>`;
+  },
+  /* bamboo steamer with dumplings */
+  dumpling(t) {
+    return SHADOW + `
+      <path d="M46 112h108l-8 46H54z" fill="#E8C79A"/>
+      <path d="M46 112h108l-4 12H50z" fill="#F3DAB8"/>
+      <path d="M58 130h84M56 144h88" stroke="#D2AE7E" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="78" cy="101" r="17" fill="#fff"/>
+      <circle cx="102" cy="97" r="18" fill="#FFF6E8"/>
+      <circle cx="124" cy="104" r="15" fill="#fff"/>
+      <path d="M70 95c4-6 12-6 16 0M94 91c4-6 12-6 16 0" stroke="#E8D9C6" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  },
+};
+
+function foodArt(kind, tone, label) {
+  const t = FOOD_TONES[(tone || 0) % FOOD_TONES.length];
+  const shape = FOOD_SHAPES[kind] || FOOD_SHAPES.rice;
+  const safe = String(label || '').replace(/[<>&"]/g, '');
+  /* the card shows a wide banner, so the square drawing is scaled into the
+     band that survives the crop (roughly y 52–148 of the 200×200 canvas) */
+  return `<svg class="fc-art" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${safe}">
+    <rect width="200" height="200" rx="26" fill="${t.bg}"/>
+    <circle cx="164" cy="34" r="30" fill="#fff" opacity=".38"/>
+    <circle cx="34" cy="176" r="24" fill="#fff" opacity=".22"/>
+    <g transform="translate(100 15) scale(.85) translate(-100 -15)">${shape(t)}</g>
+  </svg>`;
+}
+
+
 /* ===== data: streets, menu, moods, i18n ===== */
 
 const STREETS = [
@@ -1807,36 +1961,34 @@ const CATI18N = {
 
 /* street index = where the stall is */
 const MENU = [
-  {id:'coto',    name:'Coto Makassar',           stall:'Coto Daeng Tata',      st:0, r:4.8, lo:25000, hi:32000, cat:'Heavy Meal', art:'soup',  moods:['sedih','capek','kecewa'], viral:1, d:'Kuah kacang hangat, daging empuk, dimakan dengan ketupat.'},
-  {id:'konro',   name:'Sup Konro',               stall:'Konro Daeng Ramli',    st:1, r:4.7, lo:42000, hi:50000, cat:'Heavy Meal', art:'soup',  moods:['sedih','capek'], d:'Iga bakar berkuah kaya rempah. Berat tapi menenangkan.'},
-  {id:'saudara', name:'Sop Saudara',             stall:'Warung Bu Hajjah',     st:2, r:4.6, lo:25000, hi:30000, cat:'Heavy Meal', art:'soup',  moods:['sedih','capek'], d:'Kuah bening, isi lengkap, ringan di perut.'},
-  {id:'pallubasa',name:'Pallubasa',              stall:'Pallubasa Mak Tati',   st:3, r:4.7, lo:28000, hi:34000, cat:'Heavy Meal', art:'soup',  moods:['sedih','kecewa'], d:'Kuah kelapa gurih dengan parutan kelapa sangrai.'},
-  {id:'bakso',   name:'Bakso Urat Spesial',      stall:'Bakso Pak Kumis',      st:4, r:4.6, lo:15000, hi:22000, cat:'Heavy Meal', art:'soup',  moods:['capek','sedih'], d:'Hangat, murah, cepat. Penyelamat malam panjang.'},
-  {id:'palekko', name:'Ayam Palekko',            stall:'Palekko Daeng Rani',   st:0, r:4.8, lo:30000, hi:38000, cat:'Heavy Meal', art:'plate', moods:['marah','senang'], viral:1, d:'Pedas asam khas Bugis. Bikin berkeringat, bikin lega.'},
-  {id:'dabu',    name:'Ikan Bakar Dabu-dabu',    stall:'Seafood Paotere Jaya', st:5, r:4.7, lo:38000, hi:48000, cat:'Heavy Meal', art:'plate', moods:['marah','senang'], d:'Sambal dabu-dabu segar di atas ikan bakar.'},
-  {id:'konrobakar',name:'Konro Bakar Pedas',     stall:'Konro Daeng Ramli',    st:1, r:4.8, lo:45000, hi:55000, cat:'Heavy Meal', art:'plate', moods:['marah'], viral:1, d:'Iga bakar oles bumbu pedas manis. Berat, memuaskan.'},
-  {id:'geprek',  name:'Ayam Geprek Level 3',     stall:'Geprek Bara',          st:2, r:4.5, lo:16000, hi:22000, cat:'Heavy Meal', art:'plate', moods:['marah','capek'], d:'Murah, pedas, cepat. Cocok kalau lagi kesal.'},
-  {id:'taichan', name:'Sate Taichan',            stall:'Sate Taichan 46',      st:3, r:4.6, lo:24000, hi:32000, cat:'Heavy Meal', art:'plate', moods:['marah','bingung'], d:'Sate ayam tanpa kecap, sambal pedas menyengat.'},
-  {id:'nasi',    name:'Nasi Goreng Kampung',     stall:'Nasi Goreng Pak Iwan', st:4, r:4.5, lo:18000, hi:24000, cat:'Heavy Meal', art:'rice',  moods:['bingung','capek'], d:'Aman, gurih, porsinya pas. Nggak pernah salah.'},
-  {id:'naskun',  name:'Nasi Kuning Makassar',    stall:'Nasi Kuning Mak Rina', st:2, r:4.7, lo:18000, hi:25000, cat:'Heavy Meal', art:'rice',  moods:['bingung','senang'], d:'Lengkap dengan lauk. Pilihan paling aman.'},
-  {id:'campur',  name:'Nasi Campur',             stall:'Dapur Mama Ani',       st:0, r:4.5, lo:20000, hi:27000, cat:'Heavy Meal', art:'rice',  moods:['bingung'], d:'Semua ada. Kalau nggak tahu mau apa, ambil ini.'},
-  {id:'mititi',  name:'Mie Titi',                stall:'Mie Titi Koh Ahong',   st:1, r:4.8, lo:28000, hi:35000, cat:'Heavy Meal', art:'plate', moods:['bingung','sedih'], viral:1, d:'Mie kering renyah dengan kuah kental. Ikon Makassar.'},
-  {id:'mikering',name:'Mie Kering Spesial',      stall:'Mie Kering Sinar Jaya',st:5, r:4.6, lo:25000, hi:32000, cat:'Heavy Meal', art:'plate', moods:['bingung'], d:'Renyah di luar, lembut di dalam.'},
-  {id:'jalang',  name:'Jalangkote',              stall:'Dapur Mama Ani',       st:0, r:4.6, lo:8000,  hi:12000, cat:'Snack',      art:'snack', moods:['bingung','senang','kecewa'], d:'Pastel goreng isi bihun pedas. Camilan wajib.'},
-  {id:'pisangepe',name:'Pisang Epe',             stall:'Kios Losari Manis',    st:6, r:4.7, lo:12000, hi:18000, cat:'Snack',      art:'sweet', moods:['kecewa','senang','sedih'], viral:1, d:'Pisang bakar gepeng, gula merah, sambal kacang.'},
-  {id:'pisanggoreng',name:'Pisang Goreng Keju',  stall:'Pisang Goreng Bu Rina',st:3, r:4.5, lo:10000, hi:16000, cat:'Snack',      art:'sweet', moods:['kecewa','senang'], d:'Hangat, manis, gurih. Penghibur paling murah.'},
-  {id:'barongko',name:'Barongko',                stall:'Kue Tradisional Hj. Nu',st:6,r:4.7, lo:8000,  hi:12000, cat:'Snack',      art:'sweet', moods:['kecewa','sedih'], d:'Puding pisang dibungkus daun. Lembut banget.'},
-  {id:'lapis',   name:'Kue Lapis Makassar',      stall:'Kue Tradisional Hj. Nu',st:6,r:4.6, lo:6000,  hi:10000, cat:'Snack',      art:'sweet', moods:['kecewa','senang'], d:'Manis legit, warnanya cantik. Cocok buat hati.'},
-  {id:'terbul',  name:'Terang Bulan Cokelat',    stall:'Terang Bulan Malam',   st:4, r:4.4, lo:15000, hi:25000, cat:'Snack',      art:'sweet', moods:['kecewa','senang','bingung'], d:'Malam-malam lapar mata? Ini jawabannya.'},
-  {id:'roti',    name:'Roti Bakar Srikaya',      stall:'Roti Bakar 88',        st:2, r:4.5, lo:12000, hi:18000, cat:'Snack',      art:'sweet', moods:['capek','kecewa'], d:'Roti hangat, srikaya wangi. Teman begadang.'},
-  {id:'espijo',  name:'Es Pisang Ijo',           stall:'Warung Daeng Sirua',   st:5, r:4.8, lo:15000, hi:22000, cat:'Beverage',   art:'drink', moods:['senang','kecewa','sedih'], viral:1, d:'Pisang hijau, bubur sumsum, sirup merah. Segar.'},
-  {id:'espallu', name:'Es Pallu Butung',         stall:'Es Pallu Butung Losari',st:6,r:4.7, lo:14000, hi:20000, cat:'Beverage',   art:'drink', moods:['senang','sedih'], d:'Manis, dingin, legit. Pelepas panas Makassar.'},
-  {id:'markisa', name:'Jus Markisa Segar',       stall:'Jus Buah Segar 21',    st:0, r:4.6, lo:12000, hi:18000, cat:'Beverage',   art:'drink', moods:['senang','marah'], d:'Asam manis, dingin, langsung menyegarkan.'},
-  {id:'kelapa',  name:'Es Kelapa Muda',          stall:'Es Kelapa Pak Daeng',  st:1, r:4.5, lo:10000, hi:15000, cat:'Beverage',   art:'drink', moods:['senang','marah'], d:'Alami, dingin, nggak bikin enek.'},
-  {id:'kopi',    name:'Kopi Susu Gula Aren',     stall:'Kopi Jalanan 09',      st:3, r:4.7, lo:15000, hi:23000, cat:'Beverage',   art:'drink', moods:['capek','bingung'], d:'Kafein plus manis. Buat kepala yang penuh.'},
-  {id:'teh',     name:'Teh Tarik Hangat',        stall:'Teh Tarik Sudirman',   st:4, r:4.4, lo:10000, hi:16000, cat:'Beverage',   art:'drink', moods:['sedih','capek'], d:'Hangat dan manis. Dipeluk dari dalam.'},
-  {id:'airjeruk',name:'Air Jeruk Hangat',        stall:'Warung Sehat Bu Ida',  st:2, r:4.5, lo:8000,  hi:12000, cat:'Beverage',   art:'drink', moods:['sedih','marah'], d:'Hangat, segar, bikin tenggorokan lega.'},
-  {id:'bubur',   name:'Bubur Ayam Spesial',      stall:'Bubur Pak Slamet',     st:5, r:4.6, lo:14000, hi:20000, cat:'Heavy Meal', art:'soup',  moods:['capek','sedih','kecewa'], d:'Lembut, hangat, gampang dicerna.'},
+  {id:'espijo', name:'Es Pisang Ijo', stall:'Warung Gerobak HIJAU', lat:-5.1512, lng:119.452, lo:30000, hi:32000, art:'dessert', tone:2, moods:['senang'], d:'Pisang raja, tepung beras, santan, dan gula pasir.', ln:{go:'https://gofood.link/a/EiCWkaN', grab:'https://app.grab.com/s/glBAVFMf', spf:'https://spf.shopee.co.id/BUruosVaV'}},
+  {id:'saladbuah', name:'Salad Buah', stall:'Asinan Buah ADR', lat:-5.1465, lng:119.4472, lo:27000, hi:27000, art:'fruit', tone:1, moods:['senang'], d:'Pepaya, melon, semangka, apel, pir, dengan keju dan mayones.', ln:{go:'https://gofood.link/a/BVjyXao', grab:'https://app.grab.com/s/eFXVRzKf', spf:'https://spf.shopee.co.id/20xOfqyHXD'}},
+  {id:'lumpia', name:'Lumpia Sayur', stall:'Risolta', lat:-5.1765, lng:119.4392, lo:9000, hi:10500, art:'snack', tone:0, moods:['bingung'], d:'Lumpia goreng isi kol, wortel, tauge, daun bawang, dan ayam suir.', ln:{go:'https://gofood.link/a/Pw1zhyq', grab:'https://app.grab.com/s/6U24Ea5g', spf:'https://spf.shopee.co.id/7VILEovG0T'}},
+  {id:'martabak', name:'Martabak Telur', stall:'Martabak Candu 02', lat:-5.1585, lng:119.4405, lo:30000, hi:30000, art:'snack', tone:5, moods:['senang'], d:'Telur, daun bawang, bawang bombay, dan daging ayam, dibalut kulit lumpia.', ln:{go:'https://gofood.link/a/VfjBreE', grab:'https://app.grab.com/s/e32dyM5g', spf:'https://spf.shopee.co.id/2gD5fiwNXd'}},
+  {id:'rujakbuah', name:'Rujak Buah', stall:'Rumah Buah Mumtazah', lat:-5.1502, lng:119.4408, lo:35000, hi:49000, art:'fruit', tone:5, moods:['bingung'], d:'Aneka buah dengan bumbu kacang manis, pedas, gurih.', ln:{go:'https://gofood.link/a/NEAQv6J', grab:'https://app.grab.com/s/PgFc8AJO', spf:'https://spf.shopee.co.id/gRumMggS0'}},
+  {id:'gadogado', name:'Gado-gado', stall:'Soto Ayam Lamongan Adhyaksa', lat:-5.1592, lng:119.4392, lo:18000, hi:18000, art:'salad', tone:2, moods:['sedih'], d:'Sayur rebus dengan siraman bumbu kacang.', ln:{go:'https://gofood.link/a/yE8Y6MW', grab:'https://app.grab.com/s/J67wIovz', spf:'https://spf.shopee.co.id/60TXSmw3dO'}},
+  {id:'pecel', name:'Pecel Sayur', stall:'Arrumy Cathering Topaz', lat:-5.1572, lng:119.4425, lo:11400, hi:11400, art:'salad', tone:3, moods:['sedih'], d:'Sayur, telur, dan kerupuk dengan bumbu pecel.', ln:{go:'https://gofood.link/a/VfkcFdh', spf:'https://spf.shopee.co.id/8fUIeOLXTn'}},
+  {id:'ikanbakar', name:'Ikan Bakar + Lalapan', stall:'Ikan Nila Goreng Sulawesi', lat:-5.1608, lng:119.4342, lo:26600, hi:35000, art:'grill', tone:4, moods:['sedih'], d:'Nasi ikan bolu bakar, sambal, kecap, jeruk nipis, tahu tempe, dan timun.', ln:{go:'https://gofood.link/a/VfkNC9Q', grab:'https://app.grab.com/s/fHIrdmTd', spf:'https://spf.shopee.co.id/7Kyv7MBvJU'}},
+  {id:'ayambakar', name:'Nasi Ayam Bakar', stall:'Ayam Geprek & Ayam Bakar Mba Cici', lat:-5.1655, lng:119.438, lo:29600, hi:29600, art:'rice', tone:0, moods:['senang'], d:'Nasi ayam bakar, tempe, timun, dan kol lalapan.', ln:{go:'https://gofood.link/a/VfkNC9Q', grab:'https://app.grab.com/s/X2Vm8AEd', spf:'https://spf.shopee.co.id/6L6Nv2vtHI'}},
+  {id:'saladsayur', name:'Salad Sayur', stall:'Dekuks Makanan Sehat Batua', lat:-5.158, lng:119.4485, lo:33000, hi:42500, art:'salad', tone:2, moods:['sedih'], d:'Selada, timun, wortel, jagung, ayam, dan telur dengan dressing wijen.', ln:{go:'https://gofood.link/a/Qm9dhH3', grab:'https://app.grab.com/s/x8ShWr6l', spf:'https://spf.shopee.co.id/5VXGwvv8ee'}},
+  {id:'buahpotong', name:'Buah Potong', stall:'Buah Habibi Fresh', lat:-5.1552, lng:119.4285, lo:22500, hi:26000, art:'fruit', tone:3, moods:['senang'], d:'Buah potong segar, mis. nanas mengkal 650 ml.', ln:{go:'https://gofood.link/a/L5vzXzA', grab:'https://app.grab.com/s/IB1sotA5', spf:'https://spf.shopee.co.id/2gD5uFKLSc'}},
+  {id:'dimsum', name:'Dimsum', stall:'Dimsum Badass', lat:-5.1548, lng:119.4378, lo:31350, hi:34000, art:'dumpling', tone:0, moods:['bingung'], d:'Olahan ayam dengan saus mentai dan topping parsley, isi 6 pcs.', ln:{go:'https://gofood.link/a/UYVPtrA', spf:'https://spf.shopee.co.id/2qWVnKpCu0'}},
+  {id:'tahuisi', name:'Tahu Isi', stall:'Raja Pisang Kipas & Ubi Goreng JK', lat:-5.1508, lng:119.4548, lo:23741, hi:30000, art:'snack', tone:1, moods:['sedih'], d:'Tahu boom pedas isi sosis, isi 5.', ln:{go:'https://gofood.link/a/L5vzXzA', spf:'https://spf.shopee.co.id/5qA7S99BIe'}},
+  {id:'coto', name:'Coto Makassar', stall:'Warung H. Fuad Dg Lewa', lat:-5.1642, lng:119.4372, lo:20000, hi:30000, art:'soup', tone:4, moods:['marah'], d:'Daging lembut dengan bumbu rempah khas, rasa gurih menggoda selera.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/CsSbdaTF', spf:'https://spf.shopee.co.id/5fqhBTrDkY'}},
+  {id:'saudara', name:'Sop Saudara Daging Sapi', stall:'Sop Saudara Tamalate', lat:-5.1702, lng:119.4378, lo:25000, hi:30000, art:'soup', tone:0, moods:['marah'], d:'Kuah bening isi lengkap, rasa gurih khas.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/zOzP6t4A', spf:'https://spf.shopee.co.id/1CKRbhK4d'}},
+  {id:'sopubi', name:'Sop Ubi Ayam Suwir', stall:'Pisang Peppe MU', lat:-5.153, lng:119.4438, lo:38500, hi:38500, art:'soup', tone:3, moods:['sedih'], d:'Sop ubi dengan ayam suwir.', ln:{grab:'https://app.grab.com/s/Mv2JbLF0', spf:'https://spf.shopee.co.id/BVke4OtqE'}},
+  {id:'nasgormerah', name:'Nasi Goreng Merah Spesial', stall:'Soto Ayam Lamongan Adhyaksa', lat:-5.1592, lng:119.4392, lo:22000, hi:25000, art:'rice', tone:1, moods:['marah'], d:'Nasi goreng pakai sosis, bakso, ayam suwir, dan telur ceplok.', ln:{go:'https://gofood.link/a/DrH5MU5', grab:'https://app.grab.com/s/IQcJHvQ3', spf:'https://spf.shopee.co.id/6VPoCFveFR'}},
+  {id:'naskuning', name:'Nasi Kuning Ayam Telur', stall:'Nai Kuning Alauddin', lat:-5.1722, lng:119.4352, lo:13600, hi:20500, art:'rice', tone:0, moods:['marah'], d:'Nasi kuning ayam, tahu tempe, acar, dan lombok.', ln:{go:'https://gofood.link/a/VfpBCqC', grab:'https://app.grab.com/s/tkxtCnpo', spf:'https://spf.shopee.co.id/AAJ6keQ00L'}},
+  {id:'nasgorparu', name:'Nasi Goreng Paru', stall:'Nasi Goreng Paru Rappocini', lat:-5.1678, lng:119.4362, lo:20000, hi:20000, art:'rice', tone:4, moods:['marah'], d:'Nasi goreng dengan paru sapi.', ln:{spf:'https://spf.shopee.co.id/9V3PxWC5b9'}},
+  {id:'barongko', name:'Barongko Pisang Kukus', stall:'Jalangkote Parumnas', lat:-5.169, lng:119.4372, lo:8400, hi:8400, art:'dessert', tone:2, moods:['senang'], d:'Pisang kukus yang dibalut daun pisang.', ln:{go:'https://gofood.link/a/VfmYteW', spf:'https://spf.shopee.co.id/8pnj0LvHZ6'}},
+  {id:'katirisala', name:'Kue Katirisala Gula Aren', stall:'Jalangkote Parumnas', lat:-5.169, lng:119.4372, lo:7500, hi:10000, art:'dessert', tone:0, moods:['senang'], d:'Kue tradisional dari gula merah, santan, dan beras ketan.', ln:{grab:'https://app.grab.com/s/j3bkjBZ4', spf:'https://spf.shopee.co.id/6L6O1r7OVo'}},
+  {id:'tahucrispy', name:'Tahu Crispy', stall:'Tahu Crispy Pandawa', lat:-5.1698, lng:119.4372, lo:12750, hi:12750, art:'snack', tone:3, moods:['bingung'], d:'Tahu crispy goreng, renyah di luar lembut di dalam.', ln:{grab:'https://app.grab.com/s/ZK1jBU2W', spf:'https://spf.shopee.co.id/1qdypZKrlT'}},
+  {id:'asinan', name:'Asinan Buah', stall:'Rujak Dapoer Nasera Syech Yusuf', lat:-5.1562, lng:119.4392, lo:35000, hi:35000, art:'fruit', tone:2, moods:['bingung'], d:'Pepaya, nanas, bengkoang, salak, mangga sesuai yang ready.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/csPL2b2P', spf:'https://spf.shopee.co.id/1W18HSQsKl'}},
+  {id:'mietiti', name:'Mie Titi Ayam', stall:'Bakso Mas Anto Panakkukang', lat:-5.1448, lng:119.4498, lo:19800, hi:19800, art:'noodle', tone:0, moods:['bingung'], d:'Mie titi kering dengan ayam, khas Makassar.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/CNIg6Apm', spf:'https://spf.shopee.co.id/70M4z8oafs'}},
+  {id:'kapurung', name:'Kapurung Ayam', stall:'Warung Kapurung Pugalu Sungguminasa', lat:-5.205, lng:119.46, lo:32000, hi:32000, art:'soup', tone:2, moods:['sedih'], d:'Kapurung dengan ayam, kuah sayur khas Luwu.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/WJ3eiDEL', spf:'https://spf.shopee.co.id/gS1BZhFwE'}},
+  {id:'nasdarcrispy', name:'Nasi Telur Dadar Crispy', stall:'Ayam Geprek Hello Kitty Tamalate', lat:-5.173, lng:119.4358, lo:19000, hi:20000, art:'rice', tone:5, moods:['bingung'], d:'Nasi, telur dadar crispy, sayur, dan lombok ijo.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/HKnG097N', spf:'https://spf.shopee.co.id/3VmCYjxBcb'}},
+  {id:'baksokakar', name:'Bakso Bakar Bumbu Kacang', stall:'Warung 4 Tusuk', lat:-5.16, lng:119.442, lo:8000, hi:8000, art:'grill', tone:5, moods:['bingung'], d:'Bakso bakar dengan bumbu kacang.', ln:{go:'https://gofood.link/a/VfmYteW', grab:'https://app.grab.com/s/qeBGhvnx', spf:'https://spf.shopee.co.id/2gD5pCwa0s'}},
+  {id:'palekko', name:'Ayam Palekko', stall:'Warung Nugroho', lat:-5.1418, lng:119.4425, lo:13000, hi:16000, art:'grill', tone:4, moods:['marah'], d:'Ayam palekko khas Bugis, pedas asam.', ln:{grab:'https://app.grab.com/s/5VzKozff', spf:'https://spf.shopee.co.id/114rqAgo0o'}},
 ];
 
 const CART_KEY = 'cravemood.cart.v1';
@@ -4392,7 +4544,12 @@ function distKm(a, b) {
 }
 function streetOf(i) { return STREETS[i] || STREETS[0]; }
 function curStreet() { return STREETS.find(s => s.id === App.street) || STREETS[0]; }
-function distOf(item) { return +(distKm(curStreet(), streetOf(item.st)) + jitter(item.id)).toFixed(1); }
+function distOf(item) {
+  /* every menu now carries the store's own coordinates (mapped from its
+     address), so the estimate is store-to-street, not street-to-street */
+  const to = (item.lat && item.lng) ? item : streetOf(item.st);
+  return +(distKm(curStreet(), to) + jitter(item.id)).toFixed(1);
+}
 function minsOf(item) { return Math.max(8, Math.round(distOf(item) * 3.6)); }
 function jitter(id) { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return (h % 16) / 10; }
 
@@ -4619,21 +4776,27 @@ function renderRecs() {
     const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : t('tag_fit'));
     const pal = PAL[i % PAL.length];
     const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    /* a single price should not read "Rp 30.000 – 30.000" */
+    const price = m.lo === m.hi ? rp(m.lo) : `${rp(m.lo)} – ${hi}`;
+    const eta = m.eta || minsOf(m);
+    /* the delivery deep-links come straight from the dataset; a platform the
+       dataset has no link for is shown greyed out instead of pretending */
+    const ln = m.ln || {};
+    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f'], ['spf', 'ShopeeFood', '#ee4d2d']]
+      .map(([k, label, col]) => ln[k]
+        ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
+        : `<span class="off"><i style="background:${col}"></i>${label}</span>`)
+      .join('');
     return `<article class="pickcard fcard" style="--cb:${pal.bg};--ci:${pal.ink}">
       <div class="fc-top"><span class="fc-badge">${lbl}</span></div>
       <div class="fc-slot">
-        <svg viewBox="0 0 24 24" class="fc-ico"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>
-        <b>${t('card_photo')}</b>
-        <div class="fc-plat">
-          <span><i style="background:#ee2737"></i>GoFood</span>
-          <span><i style="background:#00b14f"></i>GrabFood</span>
-          <span><i style="background:#ee4d2d"></i>ShopeeFood</span>
-        </div>
+        <div class="fc-photo">${foodArt(m.art, m.tone, m.name)}</div>
+        <div class="fc-plat">${plat}</div>
       </div>
       <b class="fc-name">${esc(m.name)}</b>
-      <small class="fc-meta">${esc(m.stall)} · ${esc(curStreet().area)} · ±${m.eta || 15} mnt</small>
+      <small class="fc-meta">${esc(m.stall)} · ${esc(curStreet().area)} · ±${eta} mnt</small>
       <div class="fc-foot">
-        <div><small>${t('est')}</small><b class="fc-price">${rp(m.lo)} – ${hi}</b></div>
+        <div><small>${t('est')}</small><b class="fc-price">${price}</b></div>
         ${q ? `<span class="step"><button data-dec="${m.id}">−</button><i>${q}</i><button data-inc="${m.id}">+</button></span>`
             : `<button class="fadd" data-add="${m.id}">+ ${t('home_add')}</button>`}
       </div>
@@ -6781,7 +6944,7 @@ async function boot() {
 function initClickSound() {
   if (window.__clickInit) return;
   window.__clickInit = true;
-  const SEL = 'button, [role="button"], .chip, .mpill, .langopt, .cosopt, .plat, .fadd, .iconbtn, .tabbar button, .step button, .card, .pickcard, select';
+  const SEL = 'button, [role="button"], .chip, .mpill, .langopt, .cosopt, .plat, .fadd, .iconbtn, .tabbar button, .step button, .card, .pickcard, a[data-plat], select';
   /* Do NOT silence Cimo on every tap — that choppy stop-start was the main
      reason the voice felt robotic. Only navigation explicitly stops it (go()),
      and a new spoken line replaces the old one inside Voice.speak(). */

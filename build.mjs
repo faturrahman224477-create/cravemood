@@ -34,6 +34,7 @@ writeFileSync(join(root, 'build.json'), JSON.stringify({ v: BUILD }), 'utf8');
 
 bundle('src/template.html', [
   'src/mascot.js',
+  'src/food.js',
   'src/data.js',
   'src/db.js',
   'src/voice.js',

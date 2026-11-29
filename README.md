@@ -44,6 +44,7 @@ Masuk ke console dengan kunci admin — default **`cimo2026`** (ubah lewat env `
 | F3 | Bahasa Indonesia, Inggris, Mandarin, Hindi | 4 bahasa untuk seluruh UI + balasan chat + suara. |
 | F4 | Cimo Live Chat ala Siri | Chat layar penuh, indikator mengetik, quick reply, mikrofon (Web Speech API), tombol speaker, balasan dibacakan. |
 | F5 | Recap mood yang jujur + bisa dibagikan | Kalender mulai **kosong** untuk akun baru — tidak ada data demo, tidak ada mood yang dicatat otomatis saat buka aplikasi. Hari baru muncul setelah user menekan mood. Panah **‹ ›** di atas kalender menelusuri bulan-bulan sebelumnya (tidak bisa ke masa depan); statistik, grafik batang, dan kartu share ikut bulan yang sedang dibuka. Tombol *Bagikan recap* membuka dua pilihan kartu 4:5 (1080×1350): **Emosi hari ini** (mood + rekomendasi) dan **Kalender** (bulan yang sedang dilihat). |
+| F6 | Masukkan makanan asli + link, gambar, toko, jarak, harga | 28 menu dari `DATASET (1).xlsx`, dipetakan ke mood-nya: senang 7, bingung 8, sedih 7, marah 6. Tiap kartu menampilkan ilustrasi (SVG lokal, tanpa file gambar), nama toko + area, perkiraan jarak, dan rentang harga. Tiga tombol pesan (GoFood/GrabFood/ShopeeFood) hanya aktif kalau dataset punya link-nya — yang tidak ada tampil redup, bukan link palsu. Jarak dihitung dari koordinat toko, jadi berubah saat jalan di dropdown diganti. |
 
 ---
 
@@ -57,7 +58,8 @@ src/
   dev-template.html   shell developer console
   style.css           design system dari mockup
   mascot.js           Cimo SVG (7 mood + kostum) & ilustrasi makanan
-  data.js             7 jalan, 30 menu, 6 mood, i18n 4 bahasa, kalimat per mood
+  food.js             ilustrasi makanan: 6 palet × 10 bentuk, digambar sebagai SVG
+  data.js             7 jalan, 28 menu, 6 mood, i18n 4 bahasa, kalimat per mood
   db.js               lapisan database (remote API / localStorage)
   voice.js            5 profil suara + prosodi per mood + Web Audio SFX
   chat.js             mesin percakapan (NLU, sentimen, memori, AI opsional)
@@ -192,7 +194,15 @@ CIMO_LANG=zh python tools/gen-voice-edge.py # 中文
 CIMO_LANG=hi python tools/gen-voice-edge.py # हिन्दी
 node tools/check-voice-lang.mjs http://127.0.0.1:8787/   # cek semua paket
 node tools/check-recap-voice.mjs http://127.0.0.1:8787/  # kalender + share + suara per bahasa
+node tools/check-menu.mjs http://127.0.0.1:8787/         # data menu, ilustrasi, link, jarak
+node tools/check-recap-months.mjs http://127.0.0.1:8787/ # navigasi bulan + dua kartu share
 ```
+
+Saat menu berubah, `render-list.txt` dan `lines.json` harus ikut berubah — kalau tidak, Cimo
+menyebut nama menu yang sudah tidak ada dan diam untuk menu baru. Generator sekarang membangun
+ulang peta `dishes` dari `src/data.js` setiap kali paket Indonesia dirender, dan
+`check-recap-voice.mjs` memastikan keempat bahasa punya klip untuk **semua** menu, bukan satu
+menu contoh.
 
 Kalau satu baris tidak punya klip, bahasa Indonesia tetap diam (suara sistem pernah bikin Cimo
 terdengar robotik), sedangkan EN/中文/HI memakai suara sistem sebagai cadangan supaya tidak

@@ -2,7 +2,6 @@
 # setting sesuai nama file sampel: stability 50, similarity 75, versi v4
 # (pakai voice Kuon - Cheerful, Clear and Steady, gaya ceria & santai)
 # Simpan MP3 dengan NAMA FILE persis di kolom pertama, lalu kirim ZIP-nya.
-
 c_036dfb29699c.mp3	Hai! Aku kangen. Gimana hari ini?
 c_4d475e081dbb.mp3	Halo kamu. Akhirnya muncul juga. Lagi apa?
 c_0f450d4f0ba1.mp3	Sini duduk. Cerita dong hari ini gimana.
@@ -113,35 +112,33 @@ f_greet.mp3	Hai, aku Cimo. Lagi mood apa hari ini?
 f_preview.mp3	Hai, aku Cimo. Kalau kamu lagi capek, cerita aja. Aku dengerin sampai selesai.
 f_added.mp3	Sudah masuk keranjang.
 f_saved.mp3	Tersimpan.
-d_coto.mp3	Coto Makassar
-d_konro.mp3	Sup Konro
-d_saudara.mp3	Sop Saudara
-d_pallubasa.mp3	Pallubasa
-d_bakso.mp3	Bakso Urat Spesial
-d_palekko.mp3	Ayam Palekko
-d_dabu.mp3	Ikan Bakar Dabu-dabu
-d_konrobakar.mp3	Konro Bakar Pedas
-d_geprek.mp3	Ayam Geprek Level 3
-d_taichan.mp3	Sate Taichan
-d_nasi.mp3	Nasi Goreng Kampung
-d_naskun.mp3	Nasi Kuning Makassar
-d_campur.mp3	Nasi Campur
-d_mititi.mp3	Mie Titi
-d_mikering.mp3	Mie Kering Spesial
-d_jalang.mp3	Jalangkote
-d_pisangepe.mp3	Pisang Epe
-d_pisanggoreng.mp3	Pisang Goreng Keju
-d_barongko.mp3	Barongko
-d_lapis.mp3	Kue Lapis Makassar
-d_terbul.mp3	Terang Bulan Cokelat
-d_roti.mp3	Roti Bakar Srikaya
 d_espijo.mp3	Es Pisang Ijo
-d_espallu.mp3	Es Pallu Butung
-d_markisa.mp3	Jus Markisa Segar
-d_kelapa.mp3	Es Kelapa Muda
-d_kopi.mp3	Kopi Susu Gula Aren
-d_teh.mp3	Teh Tarik Hangat
-d_airjeruk.mp3	Air Jeruk Hangat
-d_bubur.mp3	Bubur Ayam Spesial
+d_saladbuah.mp3	Salad Buah
+d_lumpia.mp3	Lumpia Sayur
+d_martabak.mp3	Martabak Telur
+d_rujakbuah.mp3	Rujak Buah
+d_gadogado.mp3	Gado-gado
+d_pecel.mp3	Pecel Sayur
+d_ikanbakar.mp3	Ikan Bakar + Lalapan
+d_ayambakar.mp3	Nasi Ayam Bakar
+d_saladsayur.mp3	Salad Sayur
+d_buahpotong.mp3	Buah Potong
+d_dimsum.mp3	Dimsum
+d_tahuisi.mp3	Tahu Isi
+d_coto.mp3	Coto Makassar
+d_saudara.mp3	Sop Saudara Daging Sapi
+d_sopubi.mp3	Sop Ubi Ayam Suwir
+d_nasgormerah.mp3	Nasi Goreng Merah Spesial
+d_naskuning.mp3	Nasi Kuning Ayam Telur
+d_nasgorparu.mp3	Nasi Goreng Paru
+d_barongko.mp3	Barongko Pisang Kukus
+d_katirisala.mp3	Kue Katirisala Gula Aren
+d_tahucrispy.mp3	Tahu Crispy
+d_asinan.mp3	Asinan Buah
+d_mietiti.mp3	Mie Titi Ayam
+d_kapurung.mp3	Kapurung Ayam
+d_nasdarcrispy.mp3	Nasi Telur Dadar Crispy
+d_baksokakar.mp3	Bakso Bakar Bumbu Kacang
+d_palekko.mp3	Ayam Palekko
 cimo-voice.mp3	Hai, aku Cimo. Temanmu yang suka nyari makanan sesuai mood kamu.
 f_langok.mp3	Siap, sekarang aku pakai bahasa Indonesia.

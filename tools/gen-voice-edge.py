@@ -428,10 +428,16 @@ def main():
     lines_path = OUT / "lines.json"
     if lines is None:
         lines = json.loads(lines_path.read_text(encoding="utf-8"))
+        # render-list.txt drives the Indonesian pack, so the dish map has to be
+        # rebuilt here — otherwise a menu change leaves lines.json pointing at
+        # clip ids that no longer exist and Cimo goes silent on dish names.
+        lines["dishes"] = {"%s" % d: "d_%s.mp3" % d for d, _ in dish_names()}
     lines["voiceName"] = os.environ.get("CIMO_VOICE_LABEL") or _dft["label"]
     lines["voice"] = VOICE
     lines["model"] = "edge-neural"
     lines["settings"] = {"rate": RATE, "pitch": PITCH}
+    if LANG == "id":
+        lines["dishVoice"] = {"voice": DISH_VOICE, "rate": DISH_RATE, "pitch": DISH_PITCH}
     lines_path.write_text(json.dumps(lines, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if manifest is not None:
         (OUT / "manifest.json").write_text(

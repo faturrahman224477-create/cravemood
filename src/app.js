@@ -202,7 +202,12 @@ function distKm(a, b) {
 }
 function streetOf(i) { return STREETS[i] || STREETS[0]; }
 function curStreet() { return STREETS.find(s => s.id === App.street) || STREETS[0]; }
-function distOf(item) { return +(distKm(curStreet(), streetOf(item.st)) + jitter(item.id)).toFixed(1); }
+function distOf(item) {
+  /* every menu now carries the store's own coordinates (mapped from its
+     address), so the estimate is store-to-street, not street-to-street */
+  const to = (item.lat && item.lng) ? item : streetOf(item.st);
+  return +(distKm(curStreet(), to) + jitter(item.id)).toFixed(1);
+}
 function minsOf(item) { return Math.max(8, Math.round(distOf(item) * 3.6)); }
 function jitter(id) { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return (h % 16) / 10; }
 
@@ -429,21 +434,27 @@ function renderRecs() {
     const lbl = i === 0 ? t('pick_t') : (m.viral ? '✦ ' + t('viral') : t('tag_fit'));
     const pal = PAL[i % PAL.length];
     const hi = String(m.hi).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    /* a single price should not read "Rp 30.000 – 30.000" */
+    const price = m.lo === m.hi ? rp(m.lo) : `${rp(m.lo)} – ${hi}`;
+    const eta = m.eta || minsOf(m);
+    /* the delivery deep-links come straight from the dataset; a platform the
+       dataset has no link for is shown greyed out instead of pretending */
+    const ln = m.ln || {};
+    const plat = [['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f'], ['spf', 'ShopeeFood', '#ee4d2d']]
+      .map(([k, label, col]) => ln[k]
+        ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
+        : `<span class="off"><i style="background:${col}"></i>${label}</span>`)
+      .join('');
     return `<article class="pickcard fcard" style="--cb:${pal.bg};--ci:${pal.ink}">
       <div class="fc-top"><span class="fc-badge">${lbl}</span></div>
       <div class="fc-slot">
-        <svg viewBox="0 0 24 24" class="fc-ico"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>
-        <b>${t('card_photo')}</b>
-        <div class="fc-plat">
-          <span><i style="background:#ee2737"></i>GoFood</span>
-          <span><i style="background:#00b14f"></i>GrabFood</span>
-          <span><i style="background:#ee4d2d"></i>ShopeeFood</span>
-        </div>
+        <div class="fc-photo">${foodArt(m.art, m.tone, m.name)}</div>
+        <div class="fc-plat">${plat}</div>
       </div>
       <b class="fc-name">${esc(m.name)}</b>
-      <small class="fc-meta">${esc(m.stall)} · ${esc(curStreet().area)} · ±${m.eta || 15} mnt</small>
+      <small class="fc-meta">${esc(m.stall)} · ${esc(curStreet().area)} · ±${eta} mnt</small>
       <div class="fc-foot">
-        <div><small>${t('est')}</small><b class="fc-price">${rp(m.lo)} – ${hi}</b></div>
+        <div><small>${t('est')}</small><b class="fc-price">${price}</b></div>
         ${q ? `<span class="step"><button data-dec="${m.id}">−</button><i>${q}</i><button data-inc="${m.id}">+</button></span>`
             : `<button class="fadd" data-add="${m.id}">+ ${t('home_add')}</button>`}
       </div>
@@ -2591,7 +2602,7 @@ async function boot() {
 function initClickSound() {
   if (window.__clickInit) return;
   window.__clickInit = true;
-  const SEL = 'button, [role="button"], .chip, .mpill, .langopt, .cosopt, .plat, .fadd, .iconbtn, .tabbar button, .step button, .card, .pickcard, select';
+  const SEL = 'button, [role="button"], .chip, .mpill, .langopt, .cosopt, .plat, .fadd, .iconbtn, .tabbar button, .step button, .card, .pickcard, a[data-plat], select';
   /* Do NOT silence Cimo on every tap — that choppy stop-start was the main
      reason the voice felt robotic. Only navigation explicitly stops it (go()),
      and a new spoken line replaces the old one inside Voice.speak(). */

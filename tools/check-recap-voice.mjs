@@ -139,20 +139,27 @@ for (const lang of ['id', 'en', 'zh', 'hi']) {
     const lines = await fetch('audio/cimo/' + (l === 'id' ? '' : l + '/') + 'lines.json').then(x => x.json());
     const man = await fetch('audio/cimo/' + (l === 'id' ? '' : l + '/') + 'manifest.json').then(x => x.json());
     const keys = Object.keys(man);
-    return { miss: keys.filter(k => !Voice._lookup(k)).length, n: keys.length, greet: lines.fixed.greet };
+    return { miss: keys.filter(k => !Voice._lookup(k)).length, n: keys.length, greet: lines.fixed.greet,
+      dishMiss: MENU.filter(m => !lines.dishes || !lines.dishes[m.id]).map(m => m.id),
+      dishN: MENU.length };
   }, lang);
   await p.evaluate(l => Voice.speakFixed('greet', null, { lang: l }), lang);
   await p.waitForTimeout(900);
   const greetPlayed = audioReqs.slice(mark);
 
   const mark2 = audioReqs.length;
-  await p.evaluate(l => Voice.speakMood('senang', 'coto', null, { lang: l }), lang);
+  /* take the dish from the live menu, not a hardcoded id: if a menu edit
+     forgets to render a clip, this must fail instead of silently going quiet */
+  const dish = await p.evaluate(() => (MENU.find(m => m.moods.includes('senang')) || MENU[0]).id);
+  await p.evaluate(([l, id]) => Voice.speakMood('senang', id, null, { lang: l }), [lang, dish]);
   await p.waitForTimeout(1400);
   const moodPlayed = audioReqs.slice(mark2);
 
   const dir = lang === 'id' ? 'audio/cimo/' : `audio/cimo/${lang}/`;
   packs[lang] = { greetPlayed, moodPlayed };
   ok(greet.miss === 0, `${lang}: all ${greet.n} chat lines resolve to a clip`);
+  ok(greet.dishMiss.length === 0,
+    `${lang}: all ${greet.dishN} menu dishes have a spoken name${greet.dishMiss.length ? ' — missing ' + greet.dishMiss.join(',') : ''}`);
   /* the Indonesian greeting already played during boot, so its clip is in the
      decode cache and will not hit the network again — accept that */
   const greetOk = greetPlayed[0] === dir + greet.greet ||
@@ -160,6 +167,8 @@ for (const lang of ['id', 'en', 'zh', 'hi']) {
   ok(greetOk, `${lang}: greeting uses ${dir}${greet.greet}${greetPlayed.length ? '' : ' (cached from boot)'}`);
   ok(moodPlayed.length >= 2, `${lang}: mood sentence plays ${moodPlayed.length} clips (${moodPlayed.join(' + ')})`);
   ok(moodPlayed.every(u => u.startsWith(dir)), `${lang}: every mood clip comes from ${dir}`);
+  ok(moodPlayed.includes(dir + 'd_' + dish + '.mp3'),
+    `${lang}: dish name "${dish}" has its own clip (${dir}d_${dish}.mp3)`);
 }
 const distinct = new Set(['id', 'en', 'zh', 'hi'].map(l => (packs[l].greetPlayed[0] || l)));
 ok(distinct.size === 4, `each language plays its own pack (${[...distinct].join(' | ')})`);
