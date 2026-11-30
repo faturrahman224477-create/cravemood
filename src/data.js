@@ -487,6 +487,8 @@ const I18N_EXTRA = {
     mic_unsupported:'Browser ini belum mendukung input suara. Coba Chrome.', mic_start_fail:'Mikrofon tidak bisa dimulai.',
     mic_nothing:'Suara tidak tertangkap. Coba lagi.', costume_hint_vip:'Pilih gaya Cimo favoritmu.',
     costume_hint_lock:'Khusus VIP. Buka semua kostum Cimo.', prof_hunter:'Pemburu Rasa', prof_level:'Level',
+    vip_studio_t:'Studio Cimo VIP', vip_studio_sub:'Warna dan aksesori berlaku di semua mood, termasuk Marah.',
+    vip_color_t:'Warna Cimo', vip_color_custom:'Warna lain', vip_acc_t:'Aksesori', vip_reset:'Kembalikan asli', vip_saved:'Tampilan Cimo tersimpan',
     plan_free:'Paket Gratis', plan_free_sub:'Buka kostum dan warna Cimo', stat_mood:'Mood', stat_menu:'Menu',
     stat_streak:'Beruntun', settings_account:'Akun', settings_dark:'Dark mode', settings_auto_voice:'Live Chat otomatis',
     umkm_pending_note:'Pendaftaran sedang ditinjau oleh tim CraveMood.', umkm_bubble:'Yuk gabung, jadi pilihan Cimo!',
@@ -522,6 +524,8 @@ const I18N_EXTRA = {
     mic_unsupported:'Your browser does not support voice input. Try Chrome.', mic_start_fail:'Could not start the microphone.',
     mic_nothing:'Could not hear you. Try again.', costume_hint_vip:'Pick your favorite Cimo style.',
     costume_hint_lock:'VIP only. Unlock all Cimo costumes.', prof_hunter:'Flavor Hunter', prof_level:'Level',
+    vip_studio_t:'VIP Cimo Studio', vip_studio_sub:'Colors and accessories apply to every mood, including Angry.',
+    vip_color_t:'Cimo color', vip_color_custom:'Custom color', vip_acc_t:'Accessories', vip_reset:'Reset to original', vip_saved:'Cimo look saved',
     plan_free:'Free plan', plan_free_sub:'Unlock Cimo costumes and colors', stat_mood:'Mood', stat_menu:'Menu',
     stat_streak:'Streak', settings_account:'Account', settings_dark:'Dark mode', settings_auto_voice:'Auto live chat voice',
     umkm_pending_note:'Registration is being reviewed by the CraveMood team.', umkm_bubble:"Join in and become one of Cimo's picks!",
@@ -557,6 +561,8 @@ const I18N_EXTRA = {
     mic_unsupported:'此浏览器不支持语音输入，请使用 Chrome。', mic_start_fail:'无法启动麦克风。',
     mic_nothing:'没有听清，请再说一次。', costume_hint_vip:'挑选你喜欢的 Cimo 造型。',
     costume_hint_lock:'仅限 VIP，解锁全部 Cimo 造型。', prof_hunter:'美食探索者', prof_level:'等级',
+    vip_studio_t:'VIP Cimo 工作室', vip_studio_sub:'颜色和配饰适用于所有心情，包括生气。',
+    vip_color_t:'Cimo 颜色', vip_color_custom:'自定义颜色', vip_acc_t:'配饰', vip_reset:'恢复原样', vip_saved:'造型已保存',
     plan_free:'免费方案', plan_free_sub:'解锁 Cimo 造型与颜色', stat_mood:'心情', stat_menu:'菜单',
     stat_streak:'连续天数', settings_account:'账户', settings_dark:'深色模式', settings_auto_voice:'自动语音聊天',
     umkm_pending_note:'注册信息正在由 CraveMood 团队审核。', umkm_bubble:'快来加入，成为 Cimo 的推荐！',
@@ -592,6 +598,8 @@ const I18N_EXTRA = {
     mic_unsupported:'इस ब्राउज़र में वॉइस इनपुट नहीं है। Chrome आज़माएँ।', mic_start_fail:'माइक्रोफ़ोन शुरू नहीं हो सका।',
     mic_nothing:'आवाज़ नहीं सुनाई दी। फिर से कोशिश करें।', costume_hint_vip:'अपना पसंदीदा Cimo लुक चुनें।',
     costume_hint_lock:'केवल VIP के लिए। सभी Cimo कॉस्ट्यूम खोलें।', prof_hunter:'स्वाद खोजी', prof_level:'स्तर',
+    vip_studio_t:'VIP Cimo स्टूडियो', vip_studio_sub:'रंग और एक्सेसरीज़ हर मूड पर लागू होते हैं, गुस्सा सहित।',
+    vip_color_t:'Cimo रंग', vip_color_custom:'कस्टम रंग', vip_acc_t:'एक्सेसरीज़', vip_reset:'मूल रूप में लौटाएँ', vip_saved:'Cimo लुक सेव हो गया',
     plan_free:'मुफ़्त योजना', plan_free_sub:'Cimo कॉस्ट्यूम और रंग खोलें', stat_mood:'मूड', stat_menu:'मेन्यू',
     stat_streak:'लगातार दिन', settings_account:'खाता', settings_dark:'डार्क मोड', settings_auto_voice:'स्वतः लाइव चैट आवाज़',
     umkm_pending_note:'पंजीकरण CraveMood टीम द्वारा देखा जा रहा है।', umkm_bubble:'जुड़ें और Cimo की पसंद बनें!',
@@ -694,6 +702,26 @@ const COSTUMES = [
   {id:'crown',name:'Mahkota', nameI18n:{en:'Crown',zh:'皇冠',hi:'मुकुट'},    vip:true},
   {id:'koki', name:'Koki',    nameI18n:{en:'Chef',zh:'厨师',hi:'शेफ'},       vip:false},
   {id:'batik',name:'Batik Makassar',nameI18n:{en:'Batik',zh:'蜡染',hi:'बatik'},vip:true},
+];
+
+/* VIP studio — palet warna + aksesori yang bisa dipilih sekaligus */
+const CIMO_COLORS = [
+  {id:'pink',   hex:'#ff7aa8', name:'Pink'},
+  {id:'red',    hex:'#ef476f', name:'Merah'},
+  {id:'orange', hex:'#ff9f1c', name:'Oranye'},
+  {id:'yellow', hex:'#ffd166', name:'Kuning'},
+  {id:'green',  hex:'#2fae8a', name:'Hijau'},
+  {id:'blue',   hex:'#5eb0ee', name:'Biru'},
+  {id:'purple', hex:'#8b5cf6', name:'Ungu'},
+  {id:'choco',  hex:'#8a5a44', name:'Coklat'},
+];
+const CIMO_ACC_LIST = [
+  {id:'crown',    icon:'👑', name:'Mahkota', nameI18n:{en:'Crown',zh:'皇冠',hi:'मुकुट'}},
+  {id:'glasses',  icon:'🕶️', name:'Kacamata', nameI18n:{en:'Glasses',zh:'眼镜',hi:'चश्मे'}},
+  {id:'scarf',    icon:'🧣', name:'Syal', nameI18n:{en:'Scarf',zh:'围巾',hi:'स्कार्फ़'}},
+  {id:'star',     icon:'✨', name:'Bintang', nameI18n:{en:'Star',zh:'星星',hi:'तारा'}},
+  {id:'headphone',icon:'🎧', name:'Headphone', nameI18n:{en:'Headphone',zh:'耳机',hi:'हेडफ़ोन'}},
+  {id:'mustache', icon:'👨', name:'Kumis', nameI18n:{en:'Mustache',zh:'胡子',hi:'मूँछ'}},
 ];
 
 /* payment account for manual VIP payment */

@@ -171,7 +171,7 @@ function refreshVip(cb) {
     u.vip = on;
     u.vip_expiry = best ? best.sampai : null;
     try { DB.setVip(u.id, on, best ? best.sampai : null); } catch (e) {}
-    if (cb) cb(changed);
+    if (cb) cb(changed, on);
   });
 }
 
@@ -233,6 +233,8 @@ try {
 const App = {
   user: null, lang: 'id', mood: 'senang', cat: 'Semua', street: 'pendidikan',
   cart: {}, messages: [], spinning: false, lastSpin: null, costum: '', moodPicked: false,
+  /* VIP studio — warna dasar + aksesori Cimo (dipakai semua mood, termasuk marah) */
+  cimoColor: '', cimoAcc: [],
   /* how many months back the recap calendar is looking (0 = this month) */
   recapOffset: 0,
   settings: { sound: true, speak: true, vol: 1, voiceLang: 'id', theme: 'light' },
@@ -290,13 +292,15 @@ function jitter(id) { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31
 function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(App.cart)); } catch (e) {} }
 function loadCart() { try { App.cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; } catch (e) { App.cart = {}; } }
 function saveSettings() { DB.setSetting('settings', App.settings); }
-function savePrefs() { DB.setSetting('prefs', { lang: App.lang, mood: App.mood, street: App.street, costum: App.costum, pet: App.pet }); }
+function savePrefs() { DB.setSetting('prefs', { lang: App.lang, mood: App.mood, street: App.street, costum: App.costum, pet: App.pet, cimoColor: App.cimoColor, cimoAcc: App.cimoAcc }); }
 function loadPrefs() {
   const p = DB.getSetting('prefs', {});
   if (p.lang && I18N[p.lang]) App.lang = p.lang;
   if (p.mood) App.mood = normMood(p.mood);
   if (p.street) App.street = p.street;
   if (p.costum) App.costum = p.costum;
+  App.cimoColor = /^#[0-9a-f]{6}$/i.test(p.cimoColor || '') ? p.cimoColor : '';
+  App.cimoAcc = Array.isArray(p.cimoAcc) ? p.cimoAcc.filter(x => CIMO_ACC_LIST.some(a => a.id === x)) : [];
   App.pet = p.pet || null;
   const s = DB.getSetting('settings', null);
   if (s) App.settings = Object.assign(App.settings, s);
@@ -1246,6 +1250,30 @@ function viewVip() {
         </button>`;
       }).join('')}
     </div>
+  </div>
+
+  <div class="card vipstudio" style="margin-top:14px">
+    <div class="between"><div><b style="font:700 .98rem Fredoka">${t('vip_studio_t')}</b>
+      <div class="hint" style="margin-top:2px">${isV ? t('vip_studio_sub') : t('costume_hint_lock')}</div></div>
+      <span class="tag ${isV ? 'mint' : 'gold'}">${isV ? '✓' : 'VIP'}</span></div>
+    <div class="vipstudioprev">${cimo(App.mood, 96)}</div>
+    <div class="studiolabel">${t('vip_color_t')}</div>
+    <div class="clrrow">
+      ${CIMO_COLORS.map(c => `<button class="clrsw ${App.cimoColor.toLowerCase() === c.hex.toLowerCase() ? 'on' : ''}" data-cimo-color="${c.hex}" style="--sw:${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" ${isV ? '' : 'disabled'}></button>`).join('')}
+      <label class="clrcustom ${isV ? '' : 'lock'}" title="${t('vip_color_custom')}">
+        <input type="color" id="cimoColorCustom" value="${App.cimoColor || '#ff7aa8'}" ${isV ? '' : 'disabled'}>
+        <span>＋</span>
+      </label>
+    </div>
+    <div class="studiolabel" style="margin-top:10px">${t('vip_acc_t')}</div>
+    <div class="accgrid">
+      ${CIMO_ACC_LIST.map(a => {
+        const on = (App.cimoAcc || []).indexOf(a.id) > -1;
+        return `<button class="accchip ${on ? 'on' : ''}" data-acc="${a.id}" aria-pressed="${on}" ${isV ? '' : 'disabled'}>
+          <span>${a.icon}</span><b>${esc((a.nameI18n && a.nameI18n[App.lang]) || a.name)}</b></button>`;
+      }).join('')}
+    </div>
+    <button class="btn sm ghost block" id="cimoReset" style="margin-top:12px" ${isV ? '' : 'disabled'}>${t('vip_reset')}</button>
   </div>
 
   <div class="umkmcard">
@@ -2609,6 +2637,29 @@ function bindGlobal() {
       savePrefs(); SFX.play('pop'); render(); toast(t('prof_saved'));
       return;
     }
+    const clr = e.target.closest('[data-cimo-color]');
+    if (clr) {
+      if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
+      App.cimoColor = clr.dataset.cimoColor || '';
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      return;
+    }
+    const acc = e.target.closest('[data-acc]');
+    if (acc) {
+      if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
+      const id = acc.dataset.acc, list = (App.cimoAcc || []).slice();
+      const at = list.indexOf(id);
+      if (at > -1) list.splice(at, 1); else list.push(id);
+      App.cimoAcc = list;
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      return;
+    }
+    if (e.target.closest('#cimoReset')) {
+      if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
+      App.cimoColor = ''; App.cimoAcc = []; App.costum = '';
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      return;
+    }
     const lang = e.target.closest('[data-lang]');
     if (lang) { setLang(lang.dataset.lang); return; }
     const chip = e.target.closest('[data-chip]');
@@ -2628,6 +2679,11 @@ function bindGlobal() {
     if (id === 'soundSw') { App.settings.sound = e.target.checked; SFX.enabled = e.target.checked; saveSettings(); if (e.target.checked) SFX.play('add'); }
     if (id === 'speakSw') { App.settings.speak = e.target.checked; Voice.set('enabled', e.target.checked); saveSettings(); if (e.target.checked) Voice.preview(); }
     if (id === 'darkSw') { App.settings.theme = e.target.checked ? 'dark' : 'light'; saveSettings(); applyTheme(); }
+    if (id === 'cimoColorCustom') {
+      if (!isVip()) { toast(t('vip_only')); e.target.value = App.cimoColor || '#ff7aa8'; return; }
+      App.cimoColor = /^#[0-9a-f]{6}$/i.test(e.target.value) ? e.target.value : '';
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+    }
   });
 
   document.addEventListener('input', e => {
@@ -2888,8 +2944,12 @@ function boot2() {
       document.body.classList.toggle('voice-talking', !!Voice.speaking);
     }, 100);
   }
-  /* costumes are a VIP perk — plain users always see the plain Cimo */
-  if (!isVip() && App.costum) { App.costum = ''; savePrefs(); }
+  /* guests never get VIP styling. Registered users wait for refreshVip()
+     below before clearing, because their status is only known after the sheet
+     answers — clearing here would wipe a real VIP's saved look on every load. */
+  if ((!App.user || App.user.guest) && (App.costum || App.cimoColor || (App.cimoAcc || []).length)) {
+    App.costum = ''; App.cimoColor = ''; App.cimoAcc = []; savePrefs();
+  }
   /* system voices arrive asynchronously, refresh the picker once they do */
   if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
     let refreshed = false;
@@ -2905,7 +2965,12 @@ function boot2() {
   /* VIP ditentukan sheet: cek tanpa menahan tampilan, render ulang kalau berubah
      (mis. owner baru menyetujui pembayaran di spreadsheet) */
   if (App.user && !App.user.guest) {
-    refreshVip(changed => { if (changed) { try { render(); } catch (e) {} } });
+    refreshVip((changed, on) => {
+      if (on === false && (App.costum || App.cimoColor || (App.cimoAcc || []).length)) {
+        App.costum = ''; App.cimoColor = ''; App.cimoAcc = []; savePrefs();
+      }
+      if (changed) { try { render(); } catch (e) {} }
+    });
   }
   updateCartBar();
   if (App.user) DB.touch(App.user.id).catch(() => {});

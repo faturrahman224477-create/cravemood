@@ -17,25 +17,85 @@ const MARAH_IMG = '/*__MARAH__*/';
 const MARAH_FROWN = '<path d="M86 108Q100 98 114 108" fill="none" stroke="#2f2a64" stroke-width="5" stroke-linecap="round"/>';
 let _cu = 0;
 
+/* ===== VIP look: warna + aksesori dibaca dari App, dipakai semua mood ===== */
+function _hexHue(hex) {
+  const n = parseInt(String(hex || '').replace('#', ''), 16);
+  if (isNaN(n)) return 22;
+  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (!d) return 0;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+function _shade(hex, amt) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(raw)) return '#ffa9c9';
+  const n = parseInt(raw, 16);
+  const ch = i => Math.max(0, Math.min(255, Math.round((n >> i & 255) + amt)));
+  return '#' + [ch(16), ch(8), ch(0)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function cimoLook() {
+  try {
+    const A = (typeof App !== 'undefined') ? App : null;
+    if (!A || !A.user || !A.user.vip) return { color: '', acc: '', costume: '' };
+    return {
+      color: String(A.cimoColor || ''),
+      acc: (Array.isArray(A.cimoAcc) ? A.cimoAcc.join(',') : String(A.cimoAcc || '')),
+      costume: String(A.costum || '')
+    };
+  } catch (e) { return { color: '', acc: '', costume: '' }; }
+}
+const CIMO_ACCESSORIES = {
+  crown: '<path d="M62 48L68 20L86 35L100 12L114 35L132 20L138 48Z" fill="#ffd25e" stroke="#e0a82e" stroke-width="3" stroke-linejoin="round"/><circle cx="68" cy="20" r="4" fill="#ff8fb8"/><circle cx="100" cy="12" r="4.5" fill="#8fd3ff"/><circle cx="132" cy="20" r="4" fill="#ff8fb8"/>',
+  glasses: '<g fill="rgba(255,255,255,.28)" stroke="#3a2142" stroke-width="3"><circle cx="76" cy="88" r="17"/><circle cx="124" cy="88" r="17"/><path d="M93 88h14"/></g><path d="M59 86l-14-5M141 86l14-5" fill="none" stroke="#3a2142" stroke-width="3" stroke-linecap="round"/>',
+  scarf: '<path d="M52 126Q100 146 148 126L142 144Q100 160 58 144Z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/><path d="M136 140l16 26-12 4-14-24z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/>',
+  star: '<path d="M24 20l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1z" fill="#ffd25e" stroke="#e0a82e" stroke-width="2"/>',
+  headphone: '<path d="M44 92a56 56 0 0 1 112 0" fill="none" stroke="#5b3a8e" stroke-width="8" stroke-linecap="round"/><rect x="34" y="86" width="18" height="30" rx="8" fill="#7a52b8"/><rect x="148" y="86" width="18" height="30" rx="8" fill="#7a52b8"/>',
+  mustache: '<path d="M100 110q-14-12-26 0q12-4 26 4q14-8 26-4q-12-12-26 0z" fill="#4a2c2a"/>',
+};
+function cimoOverlay(costume, acc, dk, clipId, transform) {
+  let s = '';
+  if (costume === 'crown') s += CIMO_ACCESSORIES.crown;
+  if (costume === 'koki') s += `<g stroke="${dk}" stroke-width="2.5"><circle cx="72" cy="26" r="16" fill="#fff"/><circle cx="100" cy="16" r="20" fill="#fff"/><circle cx="128" cy="26" r="16" fill="#fff"/></g><rect x="64" y="30" width="72" height="19" rx="5" fill="#fff" stroke="${dk}" stroke-width="2.5"/><path d="M78 126H122L100 150Z" fill="#ff8fb8"/>`;
+  if (costume === 'batik') s += `<g clip-path="url(#${clipId})"><path d="M24 132Q100 152 176 132V176H24Z" fill="#7a4a2a"/><path d="M24 132Q100 152 176 132" fill="none" stroke="#e0b25a" stroke-width="3.5"/></g>`;
+  s += String(acc || '').split(',').filter(Boolean).map(k => CIMO_ACCESSORIES[k] || '').join('');
+  if (!s) return '';
+  return transform ? `<g transform="${transform}">${s}</g>` : s;
+}
+
 function cimo(mood, size, peek, costume, staticMouth) {
   mood = MOODC[mood] ? mood : 'def';
   size = size || 120;
+  const look = cimoLook();
+  if (costume === undefined) costume = look.costume;
+  const custom = /^#[0-9a-f]{6}$/i.test(look.color || '') ? look.color : '';
+  const baseA = MOODC[mood][0], baseB = MOODC[mood][1];
+  const a = custom ? _shade(custom, 24) : baseA;
+  const b = custom ? _shade(custom, -20) : baseB;
+  const tint = custom ? `hue-rotate(${Math.round(_hexHue(custom) - 22)}deg) saturate(105%)` : '';
+  const cid = 'k' + (_cu++);
+  const mTransform = mood === 'marah' ? 'translate(10 24) scale(.9)' : '';
+  const overlay = cimoOverlay(costume, look.acc, b, cid, mTransform);
   /* the marah mood uses the complete supplied illustration. A patch + moving
      ellipse sit on top of the printed frown so lip-sync works like the others. */
   if (mood === 'marah') {
     /* supplied artwork: the side nubs and printed frown were removed from the
-       PNG so the SVG mouth can animate exactly like every other expression. */
-    const art = `<image href="${MARAH_IMG}" x="0" y="-6" width="200" height="200" preserveAspectRatio="xMidYMid meet"/>`;
+       PNG so the SVG mouth can animate exactly like every other expression.
+       VIP color is applied as an SVG filter so the artwork keeps its shading. */
+    const art = `<image href="${MARAH_IMG}" x="0" y="-6" width="200" height="200" preserveAspectRatio="xMidYMid meet"${tint ? ` style="filter:${tint}"` : ''}/>`;
     const mouths = staticMouth
       ? `<g class="cmmouth">${MARAH_FROWN}</g>`
       : `<g class="cmmouth">${MARAH_FROWN}</g><g class="cmtalkmouth"><ellipse cx="100" cy="104" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="107" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
     if (peek) {
-      const cid = 'mp' + (_cu++);
-      const hd = cx => `<circle cx="${cx}" cy="139" r="15" fill="#f2864c" stroke="#d96a36" stroke-width="1.6"/><circle cx="${cx - 5}" cy="133" r="3.2" fill="#fff" opacity=".5"/>`;
+      const pcid = 'mp' + (_cu++);
+      const hd = cx => `<circle cx="${cx}" cy="139" r="15" fill="${a}" stroke="${b}" stroke-width="1.6"/><circle cx="${cx - 5}" cy="133" r="3.2" fill="#fff" opacity=".5"/>`;
       /* supplied art is a little larger than the vector moods: scale it down
          so the peeking head matches the other onboarding expressions */
       const peekArt = `<g transform="translate(10 24) scale(.9)">${art}${mouths}</g>`;
-      return `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo marah mengintip"><defs><clipPath id="${cid}"><rect x="-10" y="0" width="220" height="138"/></clipPath></defs><g clip-path="url(#${cid})">${peekArt}</g>${hd(38)}${hd(162)}</svg>`;
+      return `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo marah mengintip"><defs><clipPath id="${pcid}"><rect x="-10" y="0" width="220" height="138"/></clipPath><clipPath id="${cid}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs><g clip-path="url(#${pcid})">${peekArt}${overlay}</g>${hd(38)}${hd(162)}</svg>`;
     }
     /* full-size moods: the supplied PNG renders ~10% larger than the vector
        Cimos and has no ground shadow — scale it and add the same soft shadow
@@ -45,9 +105,9 @@ function cimo(mood, size, peek, costume, staticMouth) {
       ? `<g class="cmmouth"><g transform="translate(0 19)">${MARAH_FROWN}</g></g>`
       : `<g class="cmmouth"><g transform="translate(0 19)">${MARAH_FROWN}</g></g><g class="cmtalkmouth"><ellipse cx="100" cy="123" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="126" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
     const shadow = `<ellipse cx="100" cy="176" rx="56" ry="7" fill="#3a2142" opacity=".14"/>`;
-    return `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo marah">${shadow}${fullArt}${fullMouths}</svg>`;
+    return `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo marah"><defs><clipPath id="${cid}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs>${shadow}${fullArt}${fullMouths}${overlay}</svg>`;
   }
-  const [a, b] = MOODC[mood], g = 'c' + (_cu++), k = '#2f2a6b';
+  const g = 'c' + (_cu++), k = '#2f2a6b';
   const eye = (x, ry, py) => {
     ry = ry === undefined ? 14 : ry; py = py || 0;
     return `<ellipse cx="${x}" cy="${88 + py}" rx="12" ry="${ry}" fill="${k}"/><circle cx="${x + 4}" cy="${82 + py}" r="4.6" fill="#fff"/><circle cx="${x - 3}" cy="${95 + py}" r="2.2" fill="#fff"/>`;
@@ -97,26 +157,19 @@ function cimo(mood, size, peek, costume, staticMouth) {
     ? `<g class="cmmouth">${mo}</g>`
     : `<g class="cmmouth">${mo}</g><g class="cmtalkmouth"><ellipse cx="100" cy="116" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="119" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
   const core = `<ellipse cx="100" cy="96" rx="70" ry="62" fill="${b}"/><g clip-path="url(#${g})"><ellipse cx="93" cy="89" rx="68" ry="60" fill="${a}"/></g><ellipse cx="62" cy="56" rx="15" ry="8" transform="rotate(-28 62 56)" fill="#fff" opacity=".55"/><circle cx="82" cy="45" r="3.4" fill="#fff" opacity=".55"/><ellipse cx="52" cy="108" rx="11" ry="7" fill="#ff6f9c" opacity=".42"/><ellipse cx="148" cy="108" rx="11" ry="7" fill="#ff6f9c" opacity=".42"/><g fill="#fff" opacity=".6"><circle cx="146" cy="130" r="2"/><circle cx="156" cy="124" r="1.6"/><circle cx="52" cy="132" r="1.8"/><circle cx="62" cy="138" r="1.5"/></g>${pita}<g class="ceye">${e}</g>${x}${mouth}`;
-  const defs = `<defs><clipPath id="${g}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath><clipPath id="${g}c"><rect x="-10" y="0" width="220" height="138"/></clipPath></defs>`;
+  const defs = `<defs><clipPath id="${g}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath><clipPath id="${g}c"><rect x="-10" y="0" width="220" height="138"/></clipPath><clipPath id="${cid}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs>`;
 
   let body;
   if (peek) {
     const hd = cx => `<circle cx="${cx}" cy="139" r="15" fill="${a}" stroke="${b}" stroke-width="1.6"/><circle cx="${cx - 5}" cy="133" r="3.2" fill="#fff" opacity=".5"/>`;
-    body = `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo mengintip ${mood}">${defs}<g clip-path="url(#${g}c)">${core}</g>${hd(38)}${hd(162)}</svg>`;
+    body = `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo mengintip ${mood}">${defs}<g clip-path="url(#${g}c)">${core}${overlay}</g>${hd(38)}${hd(162)}</svg>`;
   } else {
     /* feet need a soft outline: on the share card their fill is almost the
        same colour as the mood-tinted background, so they used to disappear */
     const foot = cx => `<ellipse cx="${cx}" cy="159" rx="17" ry="9" fill="${b}" stroke="#3a2142" stroke-opacity=".22" stroke-width="2.6"/><ellipse cx="${cx - 4}" cy="156" rx="6" ry="2.6" fill="#fff" opacity=".35"/>`;
-    body = `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo ${mood}">${defs}<ellipse cx="100" cy="173" rx="56" ry="7" fill="#3a2142" opacity=".14"/>${foot(78)}${foot(122)}<ellipse cx="32" cy="106" rx="12" ry="14" transform="rotate(-20 32 106)" fill="${a}"/><ellipse cx="168" cy="100" rx="12" ry="14" transform="rotate(20 168 100)" fill="${a}"/>${core}</svg>`;
+    body = `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo ${mood}">${defs}<ellipse cx="100" cy="173" rx="56" ry="7" fill="#3a2142" opacity=".14"/>${foot(78)}${foot(122)}<ellipse cx="32" cy="106" rx="12" ry="14" transform="rotate(-20 32 106)" fill="${a}"/><ellipse cx="168" cy="100" rx="12" ry="14" transform="rotate(20 168 100)" fill="${a}"/>${core}${overlay}</svg>`;
   }
-  if (!costume) return body;
-  // costume overlay
-  const dk = MOODC[mood][1], g2 = 'k' + (_cu++);
-  let o = '';
-  if (costume === 'crown') o += `<path d="M68 46L72 20L88 34L100 12L112 34L128 20L132 46Z" fill="#ffd25e" stroke="#e0a82e" stroke-width="3" stroke-linejoin="round"/><circle cx="72" cy="20" r="4" fill="#ff8fb8"/><circle cx="100" cy="12" r="4.5" fill="#8fd3ff"/><circle cx="128" cy="20" r="4" fill="#ff8fb8"/>`;
-  if (costume === 'koki') o += `<g stroke="${dk}" stroke-width="2.5"><circle cx="72" cy="26" r="16" fill="#fff"/><circle cx="100" cy="16" r="20" fill="#fff"/><circle cx="128" cy="26" r="16" fill="#fff"/></g><rect x="64" y="30" width="72" height="19" rx="5" fill="#fff" stroke="${dk}" stroke-width="2.5"/><path d="M78 126H122L100 150Z" fill="#ff8fb8"/>`;
-  if (costume === 'batik') o += `<g clip-path="url(#${g2})"><path d="M24 132Q100 152 176 132V176H24Z" fill="#7a4a2a"/><path d="M24 132Q100 152 176 132" fill="none" stroke="#e0b25a" stroke-width="3.5"/></g>`;
-  return `<div style="position:relative;display:inline-block;line-height:0">${body}<svg viewBox="0 0 200 185" width="${size}" style="position:absolute;left:0;top:0"><defs><clipPath id="${g2}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs>${o}</svg></div>`;
+  return body;
 }
 
 /* standalone SVG for canvas export */

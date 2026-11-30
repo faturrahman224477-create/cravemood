@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1796031946211">
+<meta name="build" content="1796033974421">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -808,6 +808,32 @@ td .tag{font-size:.6rem}
 .coslock{position:absolute;top:5px;right:6px;font-size:.68rem;line-height:1}
 .coson{position:absolute;top:4px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--pk2);color:#fff;
   font:700 .58rem Fredoka;display:grid;place-items:center}
+
+/* ---------- VIP studio: warna + aksesori Cimo ---------- */
+.vipstudioprev{width:100%;height:118px;margin:12px 0 4px;border-radius:18px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.95),rgba(255,214,232,.45) 62%,rgba(255,255,255,0) 72%);
+  overflow:hidden}
+.vipstudioprev svg{width:96px;height:auto;filter:drop-shadow(0 8px 10px rgba(122,42,85,.18))}
+.studiolabel{font:700 .76rem Fredoka;color:var(--mu);letter-spacing:.2px}
+.clrrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:7px}
+.clrsw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:var(--sw);
+  box-shadow:0 0 0 1px rgba(58,33,66,.18),0 2px 5px rgba(58,33,66,.15);cursor:pointer;transition:.18s}
+.clrsw:hover{transform:scale(1.12)}
+.clrsw.on{box-shadow:0 0 0 3px var(--pk),0 0 0 5px rgba(255,255,255,.85)}
+.clrcustom{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  border:1.8px dashed var(--pkb);background:var(--sf);color:var(--pk2);font:700 1rem Fredoka;overflow:hidden}
+.clrcustom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.clrcustom.lock{opacity:.55;cursor:not-allowed}
+.accgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:7px}
+.accchip{border:1.6px solid var(--ln);background:var(--bg);border-radius:14px;padding:7px 4px 6px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);transition:.18s}
+.accchip span{font-size:1.15rem;line-height:1.1}
+.accchip b{font:700 .63rem Fredoka;line-height:1.1}
+.accchip:hover{transform:translateY(-2px);border-color:var(--pkb)}
+.accchip.on{border-color:var(--pk2);background:color-mix(in srgb,var(--pk) 16%,var(--sf));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--pk2) 24%,transparent)}
+.accchip:disabled,.clrsw:disabled{opacity:.5;cursor:not-allowed}
+[data-theme=dark] .vipstudioprev{background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.14),rgba(255,140,190,.12) 62%,rgba(255,255,255,0) 72%)}
 
 /* ---------- food card (photo · rating · distance) ---------- */
 .fcard{padding:10px 10px 12px}
@@ -1639,25 +1665,85 @@ const MARAH_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATIAAAEyCAYAAAB
 const MARAH_FROWN = '<path d="M86 108Q100 98 114 108" fill="none" stroke="#2f2a64" stroke-width="5" stroke-linecap="round"/>';
 let _cu = 0;
 
+/* ===== VIP look: warna + aksesori dibaca dari App, dipakai semua mood ===== */
+function _hexHue(hex) {
+  const n = parseInt(String(hex || '').replace('#', ''), 16);
+  if (isNaN(n)) return 22;
+  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (!d) return 0;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+function _shade(hex, amt) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(raw)) return '#ffa9c9';
+  const n = parseInt(raw, 16);
+  const ch = i => Math.max(0, Math.min(255, Math.round((n >> i & 255) + amt)));
+  return '#' + [ch(16), ch(8), ch(0)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function cimoLook() {
+  try {
+    const A = (typeof App !== 'undefined') ? App : null;
+    if (!A || !A.user || !A.user.vip) return { color: '', acc: '', costume: '' };
+    return {
+      color: String(A.cimoColor || ''),
+      acc: (Array.isArray(A.cimoAcc) ? A.cimoAcc.join(',') : String(A.cimoAcc || '')),
+      costume: String(A.costum || '')
+    };
+  } catch (e) { return { color: '', acc: '', costume: '' }; }
+}
+const CIMO_ACCESSORIES = {
+  crown: '<path d="M62 48L68 20L86 35L100 12L114 35L132 20L138 48Z" fill="#ffd25e" stroke="#e0a82e" stroke-width="3" stroke-linejoin="round"/><circle cx="68" cy="20" r="4" fill="#ff8fb8"/><circle cx="100" cy="12" r="4.5" fill="#8fd3ff"/><circle cx="132" cy="20" r="4" fill="#ff8fb8"/>',
+  glasses: '<g fill="rgba(255,255,255,.28)" stroke="#3a2142" stroke-width="3"><circle cx="76" cy="88" r="17"/><circle cx="124" cy="88" r="17"/><path d="M93 88h14"/></g><path d="M59 86l-14-5M141 86l14-5" fill="none" stroke="#3a2142" stroke-width="3" stroke-linecap="round"/>',
+  scarf: '<path d="M52 126Q100 146 148 126L142 144Q100 160 58 144Z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/><path d="M136 140l16 26-12 4-14-24z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/>',
+  star: '<path d="M24 20l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1z" fill="#ffd25e" stroke="#e0a82e" stroke-width="2"/>',
+  headphone: '<path d="M44 92a56 56 0 0 1 112 0" fill="none" stroke="#5b3a8e" stroke-width="8" stroke-linecap="round"/><rect x="34" y="86" width="18" height="30" rx="8" fill="#7a52b8"/><rect x="148" y="86" width="18" height="30" rx="8" fill="#7a52b8"/>',
+  mustache: '<path d="M100 110q-14-12-26 0q12-4 26 4q14-8 26-4q-12-12-26 0z" fill="#4a2c2a"/>',
+};
+function cimoOverlay(costume, acc, dk, clipId, transform) {
+  let s = '';
+  if (costume === 'crown') s += CIMO_ACCESSORIES.crown;
+  if (costume === 'koki') s += `<g stroke="${dk}" stroke-width="2.5"><circle cx="72" cy="26" r="16" fill="#fff"/><circle cx="100" cy="16" r="20" fill="#fff"/><circle cx="128" cy="26" r="16" fill="#fff"/></g><rect x="64" y="30" width="72" height="19" rx="5" fill="#fff" stroke="${dk}" stroke-width="2.5"/><path d="M78 126H122L100 150Z" fill="#ff8fb8"/>`;
+  if (costume === 'batik') s += `<g clip-path="url(#${clipId})"><path d="M24 132Q100 152 176 132V176H24Z" fill="#7a4a2a"/><path d="M24 132Q100 152 176 132" fill="none" stroke="#e0b25a" stroke-width="3.5"/></g>`;
+  s += String(acc || '').split(',').filter(Boolean).map(k => CIMO_ACCESSORIES[k] || '').join('');
+  if (!s) return '';
+  return transform ? `<g transform="${transform}">${s}</g>` : s;
+}
+
 function cimo(mood, size, peek, costume, staticMouth) {
   mood = MOODC[mood] ? mood : 'def';
   size = size || 120;
+  const look = cimoLook();
+  if (costume === undefined) costume = look.costume;
+  const custom = /^#[0-9a-f]{6}$/i.test(look.color || '') ? look.color : '';
+  const baseA = MOODC[mood][0], baseB = MOODC[mood][1];
+  const a = custom ? _shade(custom, 24) : baseA;
+  const b = custom ? _shade(custom, -20) : baseB;
+  const tint = custom ? `hue-rotate(${Math.round(_hexHue(custom) - 22)}deg) saturate(105%)` : '';
+  const cid = 'k' + (_cu++);
+  const mTransform = mood === 'marah' ? 'translate(10 24) scale(.9)' : '';
+  const overlay = cimoOverlay(costume, look.acc, b, cid, mTransform);
   /* the marah mood uses the complete supplied illustration. A patch + moving
      ellipse sit on top of the printed frown so lip-sync works like the others. */
   if (mood === 'marah') {
     /* supplied artwork: the side nubs and printed frown were removed from the
-       PNG so the SVG mouth can animate exactly like every other expression. */
-    const art = `<image href="${MARAH_IMG}" x="0" y="-6" width="200" height="200" preserveAspectRatio="xMidYMid meet"/>`;
+       PNG so the SVG mouth can animate exactly like every other expression.
+       VIP color is applied as an SVG filter so the artwork keeps its shading. */
+    const art = `<image href="${MARAH_IMG}" x="0" y="-6" width="200" height="200" preserveAspectRatio="xMidYMid meet"${tint ? ` style="filter:${tint}"` : ''}/>`;
     const mouths = staticMouth
       ? `<g class="cmmouth">${MARAH_FROWN}</g>`
       : `<g class="cmmouth">${MARAH_FROWN}</g><g class="cmtalkmouth"><ellipse cx="100" cy="104" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="107" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
     if (peek) {
-      const cid = 'mp' + (_cu++);
-      const hd = cx => `<circle cx="${cx}" cy="139" r="15" fill="#f2864c" stroke="#d96a36" stroke-width="1.6"/><circle cx="${cx - 5}" cy="133" r="3.2" fill="#fff" opacity=".5"/>`;
+      const pcid = 'mp' + (_cu++);
+      const hd = cx => `<circle cx="${cx}" cy="139" r="15" fill="${a}" stroke="${b}" stroke-width="1.6"/><circle cx="${cx - 5}" cy="133" r="3.2" fill="#fff" opacity=".5"/>`;
       /* supplied art is a little larger than the vector moods: scale it down
          so the peeking head matches the other onboarding expressions */
       const peekArt = `<g transform="translate(10 24) scale(.9)">${art}${mouths}</g>`;
-      return `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo marah mengintip"><defs><clipPath id="${cid}"><rect x="-10" y="0" width="220" height="138"/></clipPath></defs><g clip-path="url(#${cid})">${peekArt}</g>${hd(38)}${hd(162)}</svg>`;
+      return `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo marah mengintip"><defs><clipPath id="${pcid}"><rect x="-10" y="0" width="220" height="138"/></clipPath><clipPath id="${cid}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs><g clip-path="url(#${pcid})">${peekArt}${overlay}</g>${hd(38)}${hd(162)}</svg>`;
     }
     /* full-size moods: the supplied PNG renders ~10% larger than the vector
        Cimos and has no ground shadow — scale it and add the same soft shadow
@@ -1667,9 +1753,9 @@ function cimo(mood, size, peek, costume, staticMouth) {
       ? `<g class="cmmouth"><g transform="translate(0 19)">${MARAH_FROWN}</g></g>`
       : `<g class="cmmouth"><g transform="translate(0 19)">${MARAH_FROWN}</g></g><g class="cmtalkmouth"><ellipse cx="100" cy="123" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="126" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
     const shadow = `<ellipse cx="100" cy="176" rx="56" ry="7" fill="#3a2142" opacity=".14"/>`;
-    return `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo marah">${shadow}${fullArt}${fullMouths}</svg>`;
+    return `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo marah"><defs><clipPath id="${cid}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs>${shadow}${fullArt}${fullMouths}${overlay}</svg>`;
   }
-  const [a, b] = MOODC[mood], g = 'c' + (_cu++), k = '#2f2a6b';
+  const g = 'c' + (_cu++), k = '#2f2a6b';
   const eye = (x, ry, py) => {
     ry = ry === undefined ? 14 : ry; py = py || 0;
     return `<ellipse cx="${x}" cy="${88 + py}" rx="12" ry="${ry}" fill="${k}"/><circle cx="${x + 4}" cy="${82 + py}" r="4.6" fill="#fff"/><circle cx="${x - 3}" cy="${95 + py}" r="2.2" fill="#fff"/>`;
@@ -1719,26 +1805,19 @@ function cimo(mood, size, peek, costume, staticMouth) {
     ? `<g class="cmmouth">${mo}</g>`
     : `<g class="cmmouth">${mo}</g><g class="cmtalkmouth"><ellipse cx="100" cy="116" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="119" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
   const core = `<ellipse cx="100" cy="96" rx="70" ry="62" fill="${b}"/><g clip-path="url(#${g})"><ellipse cx="93" cy="89" rx="68" ry="60" fill="${a}"/></g><ellipse cx="62" cy="56" rx="15" ry="8" transform="rotate(-28 62 56)" fill="#fff" opacity=".55"/><circle cx="82" cy="45" r="3.4" fill="#fff" opacity=".55"/><ellipse cx="52" cy="108" rx="11" ry="7" fill="#ff6f9c" opacity=".42"/><ellipse cx="148" cy="108" rx="11" ry="7" fill="#ff6f9c" opacity=".42"/><g fill="#fff" opacity=".6"><circle cx="146" cy="130" r="2"/><circle cx="156" cy="124" r="1.6"/><circle cx="52" cy="132" r="1.8"/><circle cx="62" cy="138" r="1.5"/></g>${pita}<g class="ceye">${e}</g>${x}${mouth}`;
-  const defs = `<defs><clipPath id="${g}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath><clipPath id="${g}c"><rect x="-10" y="0" width="220" height="138"/></clipPath></defs>`;
+  const defs = `<defs><clipPath id="${g}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath><clipPath id="${g}c"><rect x="-10" y="0" width="220" height="138"/></clipPath><clipPath id="${cid}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs>`;
 
   let body;
   if (peek) {
     const hd = cx => `<circle cx="${cx}" cy="139" r="15" fill="${a}" stroke="${b}" stroke-width="1.6"/><circle cx="${cx - 5}" cy="133" r="3.2" fill="#fff" opacity=".5"/>`;
-    body = `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo mengintip ${mood}">${defs}<g clip-path="url(#${g}c)">${core}</g>${hd(38)}${hd(162)}</svg>`;
+    body = `<svg viewBox="0 18 200 136" width="${size}" style="overflow:visible" role="img" aria-label="Cimo mengintip ${mood}">${defs}<g clip-path="url(#${g}c)">${core}${overlay}</g>${hd(38)}${hd(162)}</svg>`;
   } else {
     /* feet need a soft outline: on the share card their fill is almost the
        same colour as the mood-tinted background, so they used to disappear */
     const foot = cx => `<ellipse cx="${cx}" cy="159" rx="17" ry="9" fill="${b}" stroke="#3a2142" stroke-opacity=".22" stroke-width="2.6"/><ellipse cx="${cx - 4}" cy="156" rx="6" ry="2.6" fill="#fff" opacity=".35"/>`;
-    body = `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo ${mood}">${defs}<ellipse cx="100" cy="173" rx="56" ry="7" fill="#3a2142" opacity=".14"/>${foot(78)}${foot(122)}<ellipse cx="32" cy="106" rx="12" ry="14" transform="rotate(-20 32 106)" fill="${a}"/><ellipse cx="168" cy="100" rx="12" ry="14" transform="rotate(20 168 100)" fill="${a}"/>${core}</svg>`;
+    body = `<svg viewBox="0 0 200 185" width="${size}" role="img" aria-label="Cimo ${mood}">${defs}<ellipse cx="100" cy="173" rx="56" ry="7" fill="#3a2142" opacity=".14"/>${foot(78)}${foot(122)}<ellipse cx="32" cy="106" rx="12" ry="14" transform="rotate(-20 32 106)" fill="${a}"/><ellipse cx="168" cy="100" rx="12" ry="14" transform="rotate(20 168 100)" fill="${a}"/>${core}${overlay}</svg>`;
   }
-  if (!costume) return body;
-  // costume overlay
-  const dk = MOODC[mood][1], g2 = 'k' + (_cu++);
-  let o = '';
-  if (costume === 'crown') o += `<path d="M68 46L72 20L88 34L100 12L112 34L128 20L132 46Z" fill="#ffd25e" stroke="#e0a82e" stroke-width="3" stroke-linejoin="round"/><circle cx="72" cy="20" r="4" fill="#ff8fb8"/><circle cx="100" cy="12" r="4.5" fill="#8fd3ff"/><circle cx="128" cy="20" r="4" fill="#ff8fb8"/>`;
-  if (costume === 'koki') o += `<g stroke="${dk}" stroke-width="2.5"><circle cx="72" cy="26" r="16" fill="#fff"/><circle cx="100" cy="16" r="20" fill="#fff"/><circle cx="128" cy="26" r="16" fill="#fff"/></g><rect x="64" y="30" width="72" height="19" rx="5" fill="#fff" stroke="${dk}" stroke-width="2.5"/><path d="M78 126H122L100 150Z" fill="#ff8fb8"/>`;
-  if (costume === 'batik') o += `<g clip-path="url(#${g2})"><path d="M24 132Q100 152 176 132V176H24Z" fill="#7a4a2a"/><path d="M24 132Q100 152 176 132" fill="none" stroke="#e0b25a" stroke-width="3.5"/></g>`;
-  return `<div style="position:relative;display:inline-block;line-height:0">${body}<svg viewBox="0 0 200 185" width="${size}" style="position:absolute;left:0;top:0"><defs><clipPath id="${g2}"><ellipse cx="100" cy="96" rx="70" ry="62"/></clipPath></defs>${o}</svg></div>`;
+  return body;
 }
 
 /* standalone SVG for canvas export */
@@ -2490,6 +2569,8 @@ const I18N_EXTRA = {
     mic_unsupported:'Browser ini belum mendukung input suara. Coba Chrome.', mic_start_fail:'Mikrofon tidak bisa dimulai.',
     mic_nothing:'Suara tidak tertangkap. Coba lagi.', costume_hint_vip:'Pilih gaya Cimo favoritmu.',
     costume_hint_lock:'Khusus VIP. Buka semua kostum Cimo.', prof_hunter:'Pemburu Rasa', prof_level:'Level',
+    vip_studio_t:'Studio Cimo VIP', vip_studio_sub:'Warna dan aksesori berlaku di semua mood, termasuk Marah.',
+    vip_color_t:'Warna Cimo', vip_color_custom:'Warna lain', vip_acc_t:'Aksesori', vip_reset:'Kembalikan asli', vip_saved:'Tampilan Cimo tersimpan',
     plan_free:'Paket Gratis', plan_free_sub:'Buka kostum dan warna Cimo', stat_mood:'Mood', stat_menu:'Menu',
     stat_streak:'Beruntun', settings_account:'Akun', settings_dark:'Dark mode', settings_auto_voice:'Live Chat otomatis',
     umkm_pending_note:'Pendaftaran sedang ditinjau oleh tim CraveMood.', umkm_bubble:'Yuk gabung, jadi pilihan Cimo!',
@@ -2525,6 +2606,8 @@ const I18N_EXTRA = {
     mic_unsupported:'Your browser does not support voice input. Try Chrome.', mic_start_fail:'Could not start the microphone.',
     mic_nothing:'Could not hear you. Try again.', costume_hint_vip:'Pick your favorite Cimo style.',
     costume_hint_lock:'VIP only. Unlock all Cimo costumes.', prof_hunter:'Flavor Hunter', prof_level:'Level',
+    vip_studio_t:'VIP Cimo Studio', vip_studio_sub:'Colors and accessories apply to every mood, including Angry.',
+    vip_color_t:'Cimo color', vip_color_custom:'Custom color', vip_acc_t:'Accessories', vip_reset:'Reset to original', vip_saved:'Cimo look saved',
     plan_free:'Free plan', plan_free_sub:'Unlock Cimo costumes and colors', stat_mood:'Mood', stat_menu:'Menu',
     stat_streak:'Streak', settings_account:'Account', settings_dark:'Dark mode', settings_auto_voice:'Auto live chat voice',
     umkm_pending_note:'Registration is being reviewed by the CraveMood team.', umkm_bubble:"Join in and become one of Cimo's picks!",
@@ -2560,6 +2643,8 @@ const I18N_EXTRA = {
     mic_unsupported:'此浏览器不支持语音输入，请使用 Chrome。', mic_start_fail:'无法启动麦克风。',
     mic_nothing:'没有听清，请再说一次。', costume_hint_vip:'挑选你喜欢的 Cimo 造型。',
     costume_hint_lock:'仅限 VIP，解锁全部 Cimo 造型。', prof_hunter:'美食探索者', prof_level:'等级',
+    vip_studio_t:'VIP Cimo 工作室', vip_studio_sub:'颜色和配饰适用于所有心情，包括生气。',
+    vip_color_t:'Cimo 颜色', vip_color_custom:'自定义颜色', vip_acc_t:'配饰', vip_reset:'恢复原样', vip_saved:'造型已保存',
     plan_free:'免费方案', plan_free_sub:'解锁 Cimo 造型与颜色', stat_mood:'心情', stat_menu:'菜单',
     stat_streak:'连续天数', settings_account:'账户', settings_dark:'深色模式', settings_auto_voice:'自动语音聊天',
     umkm_pending_note:'注册信息正在由 CraveMood 团队审核。', umkm_bubble:'快来加入，成为 Cimo 的推荐！',
@@ -2595,6 +2680,8 @@ const I18N_EXTRA = {
     mic_unsupported:'इस ब्राउज़र में वॉइस इनपुट नहीं है। Chrome आज़माएँ।', mic_start_fail:'माइक्रोफ़ोन शुरू नहीं हो सका।',
     mic_nothing:'आवाज़ नहीं सुनाई दी। फिर से कोशिश करें।', costume_hint_vip:'अपना पसंदीदा Cimo लुक चुनें।',
     costume_hint_lock:'केवल VIP के लिए। सभी Cimo कॉस्ट्यूम खोलें।', prof_hunter:'स्वाद खोजी', prof_level:'स्तर',
+    vip_studio_t:'VIP Cimo स्टूडियो', vip_studio_sub:'रंग और एक्सेसरीज़ हर मूड पर लागू होते हैं, गुस्सा सहित।',
+    vip_color_t:'Cimo रंग', vip_color_custom:'कस्टम रंग', vip_acc_t:'एक्सेसरीज़', vip_reset:'मूल रूप में लौटाएँ', vip_saved:'Cimo लुक सेव हो गया',
     plan_free:'मुफ़्त योजना', plan_free_sub:'Cimo कॉस्ट्यूम और रंग खोलें', stat_mood:'मूड', stat_menu:'मेन्यू',
     stat_streak:'लगातार दिन', settings_account:'खाता', settings_dark:'डार्क मोड', settings_auto_voice:'स्वतः लाइव चैट आवाज़',
     umkm_pending_note:'पंजीकरण CraveMood टीम द्वारा देखा जा रहा है।', umkm_bubble:'जुड़ें और Cimo की पसंद बनें!',
@@ -2697,6 +2784,26 @@ const COSTUMES = [
   {id:'crown',name:'Mahkota', nameI18n:{en:'Crown',zh:'皇冠',hi:'मुकुट'},    vip:true},
   {id:'koki', name:'Koki',    nameI18n:{en:'Chef',zh:'厨师',hi:'शेफ'},       vip:false},
   {id:'batik',name:'Batik Makassar',nameI18n:{en:'Batik',zh:'蜡染',hi:'बatik'},vip:true},
+];
+
+/* VIP studio — palet warna + aksesori yang bisa dipilih sekaligus */
+const CIMO_COLORS = [
+  {id:'pink',   hex:'#ff7aa8', name:'Pink'},
+  {id:'red',    hex:'#ef476f', name:'Merah'},
+  {id:'orange', hex:'#ff9f1c', name:'Oranye'},
+  {id:'yellow', hex:'#ffd166', name:'Kuning'},
+  {id:'green',  hex:'#2fae8a', name:'Hijau'},
+  {id:'blue',   hex:'#5eb0ee', name:'Biru'},
+  {id:'purple', hex:'#8b5cf6', name:'Ungu'},
+  {id:'choco',  hex:'#8a5a44', name:'Coklat'},
+];
+const CIMO_ACC_LIST = [
+  {id:'crown',    icon:'👑', name:'Mahkota', nameI18n:{en:'Crown',zh:'皇冠',hi:'मुकुट'}},
+  {id:'glasses',  icon:'🕶️', name:'Kacamata', nameI18n:{en:'Glasses',zh:'眼镜',hi:'चश्मे'}},
+  {id:'scarf',    icon:'🧣', name:'Syal', nameI18n:{en:'Scarf',zh:'围巾',hi:'स्कार्फ़'}},
+  {id:'star',     icon:'✨', name:'Bintang', nameI18n:{en:'Star',zh:'星星',hi:'तारा'}},
+  {id:'headphone',icon:'🎧', name:'Headphone', nameI18n:{en:'Headphone',zh:'耳机',hi:'हेडफ़ोन'}},
+  {id:'mustache', icon:'👨', name:'Kumis', nameI18n:{en:'Mustache',zh:'胡子',hi:'मूँछ'}},
 ];
 
 /* payment account for manual VIP payment */
@@ -4620,7 +4727,7 @@ function refreshVip(cb) {
     u.vip = on;
     u.vip_expiry = best ? best.sampai : null;
     try { DB.setVip(u.id, on, best ? best.sampai : null); } catch (e) {}
-    if (cb) cb(changed);
+    if (cb) cb(changed, on);
   });
 }
 
@@ -4682,6 +4789,8 @@ try {
 const App = {
   user: null, lang: 'id', mood: 'senang', cat: 'Semua', street: 'pendidikan',
   cart: {}, messages: [], spinning: false, lastSpin: null, costum: '', moodPicked: false,
+  /* VIP studio — warna dasar + aksesori Cimo (dipakai semua mood, termasuk marah) */
+  cimoColor: '', cimoAcc: [],
   /* how many months back the recap calendar is looking (0 = this month) */
   recapOffset: 0,
   settings: { sound: true, speak: true, vol: 1, voiceLang: 'id', theme: 'light' },
@@ -4739,13 +4848,15 @@ function jitter(id) { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31
 function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(App.cart)); } catch (e) {} }
 function loadCart() { try { App.cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; } catch (e) { App.cart = {}; } }
 function saveSettings() { DB.setSetting('settings', App.settings); }
-function savePrefs() { DB.setSetting('prefs', { lang: App.lang, mood: App.mood, street: App.street, costum: App.costum, pet: App.pet }); }
+function savePrefs() { DB.setSetting('prefs', { lang: App.lang, mood: App.mood, street: App.street, costum: App.costum, pet: App.pet, cimoColor: App.cimoColor, cimoAcc: App.cimoAcc }); }
 function loadPrefs() {
   const p = DB.getSetting('prefs', {});
   if (p.lang && I18N[p.lang]) App.lang = p.lang;
   if (p.mood) App.mood = normMood(p.mood);
   if (p.street) App.street = p.street;
   if (p.costum) App.costum = p.costum;
+  App.cimoColor = /^#[0-9a-f]{6}$/i.test(p.cimoColor || '') ? p.cimoColor : '';
+  App.cimoAcc = Array.isArray(p.cimoAcc) ? p.cimoAcc.filter(x => CIMO_ACC_LIST.some(a => a.id === x)) : [];
   App.pet = p.pet || null;
   const s = DB.getSetting('settings', null);
   if (s) App.settings = Object.assign(App.settings, s);
@@ -5695,6 +5806,30 @@ function viewVip() {
         </button>`;
       }).join('')}
     </div>
+  </div>
+
+  <div class="card vipstudio" style="margin-top:14px">
+    <div class="between"><div><b style="font:700 .98rem Fredoka">${t('vip_studio_t')}</b>
+      <div class="hint" style="margin-top:2px">${isV ? t('vip_studio_sub') : t('costume_hint_lock')}</div></div>
+      <span class="tag ${isV ? 'mint' : 'gold'}">${isV ? '✓' : 'VIP'}</span></div>
+    <div class="vipstudioprev">${cimo(App.mood, 96)}</div>
+    <div class="studiolabel">${t('vip_color_t')}</div>
+    <div class="clrrow">
+      ${CIMO_COLORS.map(c => `<button class="clrsw ${App.cimoColor.toLowerCase() === c.hex.toLowerCase() ? 'on' : ''}" data-cimo-color="${c.hex}" style="--sw:${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" ${isV ? '' : 'disabled'}></button>`).join('')}
+      <label class="clrcustom ${isV ? '' : 'lock'}" title="${t('vip_color_custom')}">
+        <input type="color" id="cimoColorCustom" value="${App.cimoColor || '#ff7aa8'}" ${isV ? '' : 'disabled'}>
+        <span>＋</span>
+      </label>
+    </div>
+    <div class="studiolabel" style="margin-top:10px">${t('vip_acc_t')}</div>
+    <div class="accgrid">
+      ${CIMO_ACC_LIST.map(a => {
+        const on = (App.cimoAcc || []).indexOf(a.id) > -1;
+        return `<button class="accchip ${on ? 'on' : ''}" data-acc="${a.id}" aria-pressed="${on}" ${isV ? '' : 'disabled'}>
+          <span>${a.icon}</span><b>${esc((a.nameI18n && a.nameI18n[App.lang]) || a.name)}</b></button>`;
+      }).join('')}
+    </div>
+    <button class="btn sm ghost block" id="cimoReset" style="margin-top:12px" ${isV ? '' : 'disabled'}>${t('vip_reset')}</button>
   </div>
 
   <div class="umkmcard">
@@ -7058,6 +7193,29 @@ function bindGlobal() {
       savePrefs(); SFX.play('pop'); render(); toast(t('prof_saved'));
       return;
     }
+    const clr = e.target.closest('[data-cimo-color]');
+    if (clr) {
+      if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
+      App.cimoColor = clr.dataset.cimoColor || '';
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      return;
+    }
+    const acc = e.target.closest('[data-acc]');
+    if (acc) {
+      if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
+      const id = acc.dataset.acc, list = (App.cimoAcc || []).slice();
+      const at = list.indexOf(id);
+      if (at > -1) list.splice(at, 1); else list.push(id);
+      App.cimoAcc = list;
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      return;
+    }
+    if (e.target.closest('#cimoReset')) {
+      if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
+      App.cimoColor = ''; App.cimoAcc = []; App.costum = '';
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      return;
+    }
     const lang = e.target.closest('[data-lang]');
     if (lang) { setLang(lang.dataset.lang); return; }
     const chip = e.target.closest('[data-chip]');
@@ -7077,6 +7235,11 @@ function bindGlobal() {
     if (id === 'soundSw') { App.settings.sound = e.target.checked; SFX.enabled = e.target.checked; saveSettings(); if (e.target.checked) SFX.play('add'); }
     if (id === 'speakSw') { App.settings.speak = e.target.checked; Voice.set('enabled', e.target.checked); saveSettings(); if (e.target.checked) Voice.preview(); }
     if (id === 'darkSw') { App.settings.theme = e.target.checked ? 'dark' : 'light'; saveSettings(); applyTheme(); }
+    if (id === 'cimoColorCustom') {
+      if (!isVip()) { toast(t('vip_only')); e.target.value = App.cimoColor || '#ff7aa8'; return; }
+      App.cimoColor = /^#[0-9a-f]{6}$/i.test(e.target.value) ? e.target.value : '';
+      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+    }
   });
 
   document.addEventListener('input', e => {
@@ -7337,8 +7500,12 @@ function boot2() {
       document.body.classList.toggle('voice-talking', !!Voice.speaking);
     }, 100);
   }
-  /* costumes are a VIP perk — plain users always see the plain Cimo */
-  if (!isVip() && App.costum) { App.costum = ''; savePrefs(); }
+  /* guests never get VIP styling. Registered users wait for refreshVip()
+     below before clearing, because their status is only known after the sheet
+     answers — clearing here would wipe a real VIP's saved look on every load. */
+  if ((!App.user || App.user.guest) && (App.costum || App.cimoColor || (App.cimoAcc || []).length)) {
+    App.costum = ''; App.cimoColor = ''; App.cimoAcc = []; savePrefs();
+  }
   /* system voices arrive asynchronously, refresh the picker once they do */
   if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
     let refreshed = false;
@@ -7354,7 +7521,12 @@ function boot2() {
   /* VIP ditentukan sheet: cek tanpa menahan tampilan, render ulang kalau berubah
      (mis. owner baru menyetujui pembayaran di spreadsheet) */
   if (App.user && !App.user.guest) {
-    refreshVip(changed => { if (changed) { try { render(); } catch (e) {} } });
+    refreshVip((changed, on) => {
+      if (on === false && (App.costum || App.cimoColor || (App.cimoAcc || []).length)) {
+        App.costum = ''; App.cimoColor = ''; App.cimoAcc = []; savePrefs();
+      }
+      if (changed) { try { render(); } catch (e) {} }
+    });
   }
   updateCartBar();
   if (App.user) DB.touch(App.user.id).catch(() => {});

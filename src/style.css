@@ -779,6 +779,32 @@ td .tag{font-size:.6rem}
 .coson{position:absolute;top:4px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--pk2);color:#fff;
   font:700 .58rem Fredoka;display:grid;place-items:center}
 
+/* ---------- VIP studio: warna + aksesori Cimo ---------- */
+.vipstudioprev{width:100%;height:118px;margin:12px 0 4px;border-radius:18px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.95),rgba(255,214,232,.45) 62%,rgba(255,255,255,0) 72%);
+  overflow:hidden}
+.vipstudioprev svg{width:96px;height:auto;filter:drop-shadow(0 8px 10px rgba(122,42,85,.18))}
+.studiolabel{font:700 .76rem Fredoka;color:var(--mu);letter-spacing:.2px}
+.clrrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:7px}
+.clrsw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:var(--sw);
+  box-shadow:0 0 0 1px rgba(58,33,66,.18),0 2px 5px rgba(58,33,66,.15);cursor:pointer;transition:.18s}
+.clrsw:hover{transform:scale(1.12)}
+.clrsw.on{box-shadow:0 0 0 3px var(--pk),0 0 0 5px rgba(255,255,255,.85)}
+.clrcustom{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  border:1.8px dashed var(--pkb);background:var(--sf);color:var(--pk2);font:700 1rem Fredoka;overflow:hidden}
+.clrcustom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.clrcustom.lock{opacity:.55;cursor:not-allowed}
+.accgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:7px}
+.accchip{border:1.6px solid var(--ln);background:var(--bg);border-radius:14px;padding:7px 4px 6px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);transition:.18s}
+.accchip span{font-size:1.15rem;line-height:1.1}
+.accchip b{font:700 .63rem Fredoka;line-height:1.1}
+.accchip:hover{transform:translateY(-2px);border-color:var(--pkb)}
+.accchip.on{border-color:var(--pk2);background:color-mix(in srgb,var(--pk) 16%,var(--sf));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--pk2) 24%,transparent)}
+.accchip:disabled,.clrsw:disabled{opacity:.5;cursor:not-allowed}
+[data-theme=dark] .vipstudioprev{background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.14),rgba(255,140,190,.12) 62%,rgba(255,255,255,0) 72%)}
+
 /* ---------- food card (photo · rating · distance) ---------- */
 .fcard{padding:10px 10px 12px}
 .fmedia{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/10;max-height:196px;margin-bottom:10px;
