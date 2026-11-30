@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1795969703101">
+<meta name="build" content="1796019007719">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -1304,10 +1304,11 @@ body{
 .fc-ico{width:24px;height:24px;fill:none;stroke:rgba(58,33,66,.45);stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
 .fc-plat{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:1px}
-.fc-plat a,.fc-plat span{display:inline-flex;align-items:center;gap:3px;font:600 .58rem Nunito;
+.fc-plat button,.fc-plat span{display:inline-flex;align-items:center;gap:3px;font:600 .58rem Nunito;
   color:rgba(58,33,66,.72);text-decoration:none}
-.fc-plat a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
-.fc-plat a:active{opacity:.55}
+.fc-plat button{background:none;border:0;padding:0;cursor:pointer;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.fc-plat button:active{opacity:.55}
 .fc-plat .off{opacity:.34}
 .fc-plat i{width:6px;height:6px;border-radius:50%;display:block;flex:none}
 .fc-name{font:700 1.06rem Fredoka;color:var(--ci,#8a5a2a);letter-spacing:-.2px;margin-top:2px}
@@ -1384,7 +1385,7 @@ body[data-view="spin"]{background-image:linear-gradient(180deg,#ffe4ee 0%,#fff0f
 }
 [data-theme=dark] .fc-badge{background:rgba(255,255,255,.14);color:var(--ink)}
 [data-theme=dark] .fc-slot{background:rgba(255,255,255,.06)}
-[data-theme=dark] .fc-plat a,[data-theme=dark] .fc-plat span{color:rgba(255,240,247,.72)}
+[data-theme=dark] .fc-plat button,[data-theme=dark] .fc-plat span{color:rgba(255,240,247,.72)}
 [data-theme=dark] .fc-slot b,[data-theme=dark] .fc-name{color:#ffe6f0}
 [data-theme=dark] .fc-meta,[data-theme=dark] .fc-plat span,[data-theme=dark] .fc-foot small{color:rgba(255,240,247,.7)}
 [data-theme=dark] .fc-price{color:#ffd9e6}
@@ -1498,6 +1499,30 @@ body.voice-talking .avatar-lg .cmtalkmouth{opacity:1;animation:cmLip .19s ease-i
   .bigcimo{width:min(230px,64vw)}
 }
 
+/* ===== pemilih link pesanan =====
+   link affiliate asli tidak diubah; user tinggal pilih platform yang bisa
+   dibuka di perangkatnya, dengan opsi salin + buka di browser lain */
+.linkintro{text-align:center;margin:2px 0 12px}
+.linkintro b{display:block;font:700 1rem Fredoka;color:var(--ink)}
+.linkintro small{display:block;font:600 .72rem Nunito;color:var(--mu);line-height:1.4;margin-top:3px}
+.linkwarn{background:#fff3d6;border:1px solid #f2cf85;color:#7a5410;border-radius:12px;
+  padding:9px 12px;font:700 .72rem Nunito;line-height:1.4;margin-bottom:10px}
+.linkrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--sf);
+  border:1px solid var(--ln);border-radius:14px;padding:9px 11px;margin-bottom:8px;cursor:pointer}
+.linkrow.on{border-color:var(--pk2);box-shadow:0 0 0 2px rgba(255,95,152,.14)}
+.linkrow i{width:9px;height:9px;border-radius:50%;flex:none}
+.linkrow .lname{flex:1;min-width:0;font:700 .84rem Fredoka;color:var(--ink)}
+.linkrow .lgo{border:0;background:var(--pk2);color:#fff;border-radius:99px;padding:6px 12px;
+  font:700 .7rem Fredoka;cursor:pointer;white-space:nowrap}
+.linkrow .lcopy{border:1px solid var(--ln);background:transparent;color:var(--ink);border-radius:99px;
+  padding:6px 10px;font:700 .68rem Nunito;cursor:pointer;white-space:nowrap}
+.linkurlbox{margin-top:10px;background:var(--bg);border:1px dashed var(--ln);border-radius:14px;padding:10px}
+.linkurlbox label{display:block;font:700 .68rem Fredoka;color:var(--mu);margin-bottom:5px}
+.linkurlbox input{width:100%;border:0;background:transparent;color:var(--ink);font:600 .68rem Nunito;
+  user-select:text;-webkit-user-select:text}
+.linkhint{font:600 .68rem Nunito;color:var(--mu);line-height:1.45;margin:8px 2px 0}
+[data-theme=dark] .linkwarn{background:#4a3618;border-color:#8a6b2e;color:#ffe3a6}
+
 </style>
 </head>
 <body>
@@ -1571,6 +1596,13 @@ body.voice-talking .avatar-lg .cmtalkmouth{opacity:1;animation:cmLip .19s ease-i
   <div class="mbox" style="width:min(420px,100%)">
     <div class="mhead"><h3 data-i18n="modal_spin">Putar acak</h3><button class="closebtn" data-aria="close_tip" aria-label="close">✕</button></div>
     <div id="spinPopBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="linkModal">
+  <div class="mbox" style="width:min(460px,100%)">
+    <div class="mhead"><h3 data-i18n="modal_link">Pilih platform pesanan</h3><button class="closebtn" data-aria="close_tip" aria-label="close">✕</button></div>
+    <div id="linkBody"></div>
   </div>
 </div>
 
@@ -2471,6 +2503,11 @@ const I18N_EXTRA = {
     retry:'Coba lagi', share_ig_toast:'Gambar tersimpan & caption disalin. Buka Instagram → Story → unggah.',
     google_soon:'Google login segera hadir, pakai nomor WhatsApp dulu ya', reg_exists:'Kontak sudah terdaftar. Coba masuk.',
     reg_fail:'Gagal mendaftar', pet_reset:'Posisi Cimo direset',
+    modal_link:'Mau pesan lewat mana?', link_pick_sub:'Pilih platform yang bisa dibuka di perangkatmu. Link asli tetap dipakai.',
+    link_open:'Buka', link_copy:'Salin link', link_copied:'Link disalin',
+    link_search:'Cari menu di platform ini', link_offline:'Kamu sedang offline. Link sudah disalin — buka lagi setelah terhubung.',
+    link_offline_tip:'Kamu sedang offline. Salin link dulu, lalu buka setelah terhubung.',
+    link_manual_t:'Buka di browser lain', link_manual_sub:'Kalau halaman tidak bisa dibuka, salin link ini lalu tempel di Safari/Chrome.',
   },
   en: {
     cart_view:'View Order', chat_reset_tip:'Reset', chat_voice_tip:'Voice', chat_listening:'Listening…',
@@ -2500,6 +2537,11 @@ const I18N_EXTRA = {
     retry:'Try again', share_ig_toast:'Image saved and caption copied. Open Instagram → Story → upload.',
     google_soon:'Google sign-in is coming soon. Use your WhatsApp number for now.', reg_exists:'This contact is already registered. Please sign in.',
     reg_fail:'Registration failed', pet_reset:'Cimo position reset',
+    modal_link:'Where would you like to order?', link_pick_sub:'Pick a platform that works on your device. The original links are kept as-is.',
+    link_open:'Open', link_copy:'Copy link', link_copied:'Link copied',
+    link_search:'Search this platform', link_offline:'You are offline. The link was copied — open it once you are connected.',
+    link_offline_tip:'You are offline. Copy the link first, then open it once you are connected.',
+    link_manual_t:'Open in another browser', link_manual_sub:'If the page will not load, copy this link and paste it into Safari/Chrome.',
   },
   zh: {
     cart_view:'查看订单', chat_reset_tip:'重置', chat_voice_tip:'语音', chat_listening:'正在聆听…',
@@ -2529,6 +2571,11 @@ const I18N_EXTRA = {
     retry:'重试', share_ig_toast:'图片已保存，文案已复制。打开 Instagram → 动态 → 上传。',
     google_soon:'Google 登录即将推出，请暂时使用 WhatsApp 号码。', reg_exists:'该联系方式已注册，请直接登录。',
     reg_fail:'注册失败', pet_reset:'Cimo 位置已重置',
+    modal_link:'想通过哪个平台下单？', link_pick_sub:'选择你设备上能打开的平台，原始链接保持不变。',
+    link_open:'打开', link_copy:'复制链接', link_copied:'链接已复制',
+    link_search:'在此平台搜索', link_offline:'你目前离线。链接已复制，联网后再打开。',
+    link_offline_tip:'你目前离线。请先复制链接，联网后再打开。',
+    link_manual_t:'在其他浏览器打开', link_manual_sub:'如果页面打不开，请复制链接并粘贴到 Safari/Chrome。',
   },
   hi: {
     cart_view:'ऑर्डर देखें', chat_reset_tip:'रीसेट', chat_voice_tip:'आवाज़', chat_listening:'सुन रहा हूँ…',
@@ -2558,6 +2605,11 @@ const I18N_EXTRA = {
     retry:'फिर से कोशिश करें', share_ig_toast:'इमेज सेव हो गई और कैप्शन कॉपी हो गया। Instagram → स्टोरी → अपलोड करें।',
     google_soon:'Google लॉगिन जल्द आएगा। अभी WhatsApp नंबर इस्तेमाल करें।', reg_exists:'यह संपर्क पहले से पंजीकृत है। लॉग इन करें।',
     reg_fail:'पंजीकरण विफल', pet_reset:'Cimo की स्थिति रीसेट हो गई',
+    modal_link:'किस प्लेटफ़ॉर्म से ऑर्डर करें?', link_pick_sub:'वह प्लेटफ़ॉर्म चुनें जो आपके डिवाइस पर चले। मूल लिंक वैसे ही रहेंगे।',
+    link_open:'खोलें', link_copy:'लिंक कॉपी करें', link_copied:'लिंक कॉपी हो गया',
+    link_search:'इस प्लेटफ़ॉर्म पर खोजें', link_offline:'आप ऑफ़लाइन हैं। लिंक कॉपी हो गया — कनेक्ट होने पर खोलें।',
+    link_offline_tip:'आप ऑफ़लाइन हैं। पहले लिंक कॉपी करें, कनेक्ट होने पर खोलें।',
+    link_manual_t:'दूसरे ब्राउज़र में खोलें', link_manual_sub:'अगर पेज न खुले तो यह लिंक कॉपी करके Safari/Chrome में चिपकाएँ।',
   },
 };
 Object.keys(I18N_EXTRA).forEach(lang => Object.assign(I18N[lang], I18N_EXTRA[lang]));
@@ -4843,9 +4895,12 @@ function renderRecs() {
        Link ShopeeFood adalah tautan komisi: tidak boleh diganti, dipangkas, atau
        dibuang meski halaman web desktop-nya kadang menampilkan 404. */
     const ln = m.ln || {};
+    /* Link affiliate tetap persis dari dataset. Tombol hanya membuka pemilih
+       platform — dulu <a data-plat> memicu JUGA openPlatform(), sehingga dua
+       halaman dibuka sekaligus (salah satunya shopeefood.co.id/search). */
     const plat = [['spf', 'ShopeeFood', '#ee4d2d'], ['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f']]
       .map(([k, label, col]) => ln[k]
-        ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
+        ? `<button type="button" data-menu-link="${m.id}" data-plink="${k}" title="${esc(label)}"><i style="background:${col}"></i>${label}</button>`
         : `<span class="off" title="${esc(t('link_na'))}"><i style="background:${col}"></i>${label}</span>`)
       .join('');
     /* foto produk asli dari link pesanan; ilustrasi tetap di belakangnya
@@ -5194,28 +5249,89 @@ function renderCart() {
     <button class="btn block" id="openShare" style="margin-top:14px">${icon('share')} ${t('cart_share')}</button>`;
 }
 
-function openPlatform(k) {
-  const first = Object.keys(App.cart)[0];
-  const m = MENU.find(x => x.id === first);
-  const q = encodeURIComponent(m ? m.name + ' Makassar' : 'makanan Makassar');
-  const urls = {
+/* dataset keys (spf/go/grab) -> keys used by the cart search URLs */
+const ORDER_PLATFORMS = [
+  { k: 'spf', full: 'shopeefood', label: 'ShopeeFood', col: '#ee4d2d' },
+  { k: 'go', full: 'gofood', label: 'GoFood', col: '#ee2737' },
+  { k: 'grab', full: 'grabfood', label: 'GrabFood', col: '#00b14f' },
+];
+function searchUrl(full, name) {
+  const q = encodeURIComponent((name || 'makanan') + ' Makassar');
+  return {
     gofood: 'https://gofood.co.id/id/search?q=' + q,
     grabfood: 'https://food.grab.com/id/id/search?query=' + q,
     shopeefood: 'https://shopeefood.co.id/search?keyword=' + q,
-  };
+  }[full] || '';
+}
+function logOrderPlatform(full, ids) {
+  if (!App.user) return;
+  const before = myLevel();
+  Promise.resolve(DB.addOrder(App.user.id, { kind: 'platform', platform: full, items: ids || [] }))
+    .catch(() => {})
+    .then(() => {
+      const after = myLevel();
+      if (after.lv > before.lv) { SFX.play('success'); toast(t('lvl_up').replace('{lv}', after.lv)); }
+    });
+}
+function openPlatform(k) {
+  const first = Object.keys(App.cart)[0];
+  const m = MENU.find(x => x.id === first);
   SFX.play('pop');
-  if (App.user) {
-    const before = myLevel();
-    Promise.resolve(DB.addOrder(App.user.id, { kind: 'platform', platform: k, items: Object.keys(App.cart) }))
-      .catch(() => {})
-      .then(() => {
-        const after = myLevel();
-        if (after.lv > before.lv) { SFX.play('success'); toast(t('lvl_up').replace('{lv}', after.lv)); }
-      });
-  }
+  logOrderPlatform(k, Object.keys(App.cart));
   App.lastPlatform = k;
-  window.open(urls[k], '_blank', 'noopener');
+  window.open(searchUrl(k, m ? m.name : ''), '_blank', 'noopener');
   go('ordersent');
+}
+
+/* ---------- pemilih link pesanan dari kartu menu ----------
+   URL affiliate di dataset tidak diubah. User tinggal pilih platform yang
+   benar-benar bisa dibuka di perangkatnya, atau menyalin link untuk dibuka
+   di browser lain. Juga menggantikan perilaku lama yang membuka DUA tab. */
+let linkPickMenu = null, linkPickKey = '';
+function openLinkChooser(id, k) {
+  const menu = MENU.find(x => x.id === id);
+  if (!menu) return;
+  const avail = ORDER_PLATFORMS.filter(p => menu.ln && menu.ln[p.k]);
+  if (!avail.length) { toast(t('link_na')); return; }
+  linkPickMenu = menu;
+  linkPickKey = avail.some(p => p.k === k) ? k : avail[0].k;
+  const modal = $('#linkModal');
+  if (modal) modal.classList.add('on');
+  renderLinkChooser();
+}
+function renderLinkChooser() {
+  const box = $('#linkBody'); if (!box || !linkPickMenu) return;
+  const m = linkPickMenu;
+  const avail = ORDER_PLATFORMS.filter(p => m.ln && m.ln[p.k]);
+  const active = avail.find(p => p.k === linkPickKey) || avail[0];
+  box.innerHTML = `
+    <div class="linkintro"><b>${esc(m.name)}</b><small>${t('link_pick_sub')}</small></div>
+    ${navigator.onLine ? '' : `<div class="linkwarn">${t('link_offline_tip')}</div>`}
+    ${avail.map(p => `
+      <div class="linkrow ${p.k === active.k ? 'on' : ''}" data-plink-pick="${p.k}" role="button" tabindex="0">
+        <i style="background:${p.col}"></i>
+        <span class="lname">${p.label}</span>
+        <button type="button" class="lcopy" data-plink-copy="${p.k}">${t('link_copy')}</button>
+        <button type="button" class="lgo" data-plink-open="${p.k}">${t('link_open')}</button>
+      </div>`).join('')}
+    <div class="linkurlbox">
+      <label>${active.label}</label>
+      <input id="linkUrl" readonly value="${esc(m.ln[active.k])}" aria-label="${active.label}">
+    </div>
+    <p class="linkhint"><b>${t('link_manual_t')}</b> — ${t('link_manual_sub')}</p>
+    <button class="btn block ghost" id="linkSearchBox" style="margin-top:10px">${t('link_search')}</button>`;
+  const url = $('#linkUrl'); if (url) url.onclick = () => url.select();
+  const sb = $('#linkSearchBox');
+  if (sb) sb.onclick = () => openOrderLink(searchUrl(active.full, m.name), active.full, m.id);
+}
+function openOrderLink(url, full, menuId) {
+  if (!url) return;
+  /* Wi-Fi tanpa internet tetap bisa membuat PWA kebuka dari cache; jangan
+     buka tab yang hanya akan menampilkan "server tidak dapat ditemukan" */
+  if (!navigator.onLine) { copyText(url); toast(t('link_offline')); return; }
+  logOrderPlatform(full, menuId ? [menuId] : []);
+  window.open(url, '_blank', 'noopener,noreferrer');
+  const modal = $('#linkModal'); if (modal) modal.classList.remove('on');
 }
 
 /* ---------- recap ---------- */
@@ -6768,6 +6884,9 @@ function bindUmkm() {
 function bindGlobal() {
   document.addEventListener('click', e => {
     SFX.init();
+    /* kartu menu: buka pemilih platform, BUKAN link + openPlatform sekaligus */
+    const ml = e.target.closest('[data-menu-link]');
+    if (ml) { e.preventDefault(); openLinkChooser(ml.dataset.menuLink, ml.dataset.plink); return; }
     const g = e.target.closest('[data-go]');
     if (g) { SFX.play('tap'); go(g.dataset.go); return; }
 
@@ -6872,6 +6991,9 @@ function bindGlobal() {
       e.preventDefault();
       const v = e.target.value.trim(); if (v) sendChat(v);
     }
+    if (e.target.matches && e.target.matches('[data-plink-pick]') && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); linkPickKey = e.target.dataset.plinkPick; SFX.play('tap'); renderLinkChooser(); return;
+    }
     const goEl = e.target.closest ? e.target.closest('[data-go][role="button"]') : null;
     if (goEl && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault(); SFX.play('tap'); go(goEl.dataset.go); return;
@@ -6882,6 +7004,21 @@ function bindGlobal() {
   // delegated handlers for dynamically rendered blocks (target may be a child svg/path)
   document.addEventListener('click', e => {
     const hit = sel => e.target.closest(sel);
+    /* pemilih platform: tombol di dalam row dicek lebih dulu */
+    const cp = hit('[data-plink-copy]');
+    if (cp) {
+      const p = ORDER_PLATFORMS.find(x => x.k === cp.dataset.plinkCopy);
+      if (p && linkPickMenu && linkPickMenu.ln[p.k]) { copyText(linkPickMenu.ln[p.k]); toast(t('link_copied')); }
+      return;
+    }
+    const op = hit('[data-plink-open]');
+    if (op) {
+      const p = ORDER_PLATFORMS.find(x => x.k === op.dataset.plinkOpen);
+      if (p && linkPickMenu && linkPickMenu.ln[p.k]) openOrderLink(linkPickMenu.ln[p.k], p.full, linkPickMenu.id);
+      return;
+    }
+    const pk = hit('[data-plink-pick]');
+    if (pk) { linkPickKey = pk.dataset.plinkPick; SFX.play('tap'); renderLinkChooser(); return; }
     if (hit('#shuffleBtn')) { openSpinPop(); return; }
     if (hit('#spinBtn')) { doSpin(); return; }
     if (hit('#spinAgain')) { doSpin(); return; }
@@ -6913,6 +7050,7 @@ function bindGlobal() {
     if (e.target.closest('#shareModal .closebtn') || e.target.id === 'shareModal') { $('#shareModal').classList.remove('on'); return; }
     if (e.target.closest('#installModal .closebtn') || e.target.id === 'installModal') { $('#installModal').classList.remove('on'); return; }
     if (e.target.closest('#spinModal .closebtn') || e.target.id === 'spinModal') { $('#spinModal').classList.remove('on'); SFX.stopTicks(); return; }
+    if (e.target.closest('#linkModal .closebtn') || e.target.id === 'linkModal') { $('#linkModal').classList.remove('on'); return; }
   });
 
   window.addEventListener('hashchange', () => {

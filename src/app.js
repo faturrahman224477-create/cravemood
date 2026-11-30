@@ -459,9 +459,12 @@ function renderRecs() {
        Link ShopeeFood adalah tautan komisi: tidak boleh diganti, dipangkas, atau
        dibuang meski halaman web desktop-nya kadang menampilkan 404. */
     const ln = m.ln || {};
+    /* Link affiliate tetap persis dari dataset. Tombol hanya membuka pemilih
+       platform — dulu <a data-plat> memicu JUGA openPlatform(), sehingga dua
+       halaman dibuka sekaligus (salah satunya shopeefood.co.id/search). */
     const plat = [['spf', 'ShopeeFood', '#ee4d2d'], ['go', 'GoFood', '#ee2737'], ['grab', 'GrabFood', '#00b14f']]
       .map(([k, label, col]) => ln[k]
-        ? `<a href="${esc(ln[k])}" target="_blank" rel="noopener noreferrer" data-plat="${k}"><i style="background:${col}"></i>${label}</a>`
+        ? `<button type="button" data-menu-link="${m.id}" data-plink="${k}" title="${esc(label)}"><i style="background:${col}"></i>${label}</button>`
         : `<span class="off" title="${esc(t('link_na'))}"><i style="background:${col}"></i>${label}</span>`)
       .join('');
     /* foto produk asli dari link pesanan; ilustrasi tetap di belakangnya
@@ -810,28 +813,89 @@ function renderCart() {
     <button class="btn block" id="openShare" style="margin-top:14px">${icon('share')} ${t('cart_share')}</button>`;
 }
 
-function openPlatform(k) {
-  const first = Object.keys(App.cart)[0];
-  const m = MENU.find(x => x.id === first);
-  const q = encodeURIComponent(m ? m.name + ' Makassar' : 'makanan Makassar');
-  const urls = {
+/* dataset keys (spf/go/grab) -> keys used by the cart search URLs */
+const ORDER_PLATFORMS = [
+  { k: 'spf', full: 'shopeefood', label: 'ShopeeFood', col: '#ee4d2d' },
+  { k: 'go', full: 'gofood', label: 'GoFood', col: '#ee2737' },
+  { k: 'grab', full: 'grabfood', label: 'GrabFood', col: '#00b14f' },
+];
+function searchUrl(full, name) {
+  const q = encodeURIComponent((name || 'makanan') + ' Makassar');
+  return {
     gofood: 'https://gofood.co.id/id/search?q=' + q,
     grabfood: 'https://food.grab.com/id/id/search?query=' + q,
     shopeefood: 'https://shopeefood.co.id/search?keyword=' + q,
-  };
+  }[full] || '';
+}
+function logOrderPlatform(full, ids) {
+  if (!App.user) return;
+  const before = myLevel();
+  Promise.resolve(DB.addOrder(App.user.id, { kind: 'platform', platform: full, items: ids || [] }))
+    .catch(() => {})
+    .then(() => {
+      const after = myLevel();
+      if (after.lv > before.lv) { SFX.play('success'); toast(t('lvl_up').replace('{lv}', after.lv)); }
+    });
+}
+function openPlatform(k) {
+  const first = Object.keys(App.cart)[0];
+  const m = MENU.find(x => x.id === first);
   SFX.play('pop');
-  if (App.user) {
-    const before = myLevel();
-    Promise.resolve(DB.addOrder(App.user.id, { kind: 'platform', platform: k, items: Object.keys(App.cart) }))
-      .catch(() => {})
-      .then(() => {
-        const after = myLevel();
-        if (after.lv > before.lv) { SFX.play('success'); toast(t('lvl_up').replace('{lv}', after.lv)); }
-      });
-  }
+  logOrderPlatform(k, Object.keys(App.cart));
   App.lastPlatform = k;
-  window.open(urls[k], '_blank', 'noopener');
+  window.open(searchUrl(k, m ? m.name : ''), '_blank', 'noopener');
   go('ordersent');
+}
+
+/* ---------- pemilih link pesanan dari kartu menu ----------
+   URL affiliate di dataset tidak diubah. User tinggal pilih platform yang
+   benar-benar bisa dibuka di perangkatnya, atau menyalin link untuk dibuka
+   di browser lain. Juga menggantikan perilaku lama yang membuka DUA tab. */
+let linkPickMenu = null, linkPickKey = '';
+function openLinkChooser(id, k) {
+  const menu = MENU.find(x => x.id === id);
+  if (!menu) return;
+  const avail = ORDER_PLATFORMS.filter(p => menu.ln && menu.ln[p.k]);
+  if (!avail.length) { toast(t('link_na')); return; }
+  linkPickMenu = menu;
+  linkPickKey = avail.some(p => p.k === k) ? k : avail[0].k;
+  const modal = $('#linkModal');
+  if (modal) modal.classList.add('on');
+  renderLinkChooser();
+}
+function renderLinkChooser() {
+  const box = $('#linkBody'); if (!box || !linkPickMenu) return;
+  const m = linkPickMenu;
+  const avail = ORDER_PLATFORMS.filter(p => m.ln && m.ln[p.k]);
+  const active = avail.find(p => p.k === linkPickKey) || avail[0];
+  box.innerHTML = `
+    <div class="linkintro"><b>${esc(m.name)}</b><small>${t('link_pick_sub')}</small></div>
+    ${navigator.onLine ? '' : `<div class="linkwarn">${t('link_offline_tip')}</div>`}
+    ${avail.map(p => `
+      <div class="linkrow ${p.k === active.k ? 'on' : ''}" data-plink-pick="${p.k}" role="button" tabindex="0">
+        <i style="background:${p.col}"></i>
+        <span class="lname">${p.label}</span>
+        <button type="button" class="lcopy" data-plink-copy="${p.k}">${t('link_copy')}</button>
+        <button type="button" class="lgo" data-plink-open="${p.k}">${t('link_open')}</button>
+      </div>`).join('')}
+    <div class="linkurlbox">
+      <label>${active.label}</label>
+      <input id="linkUrl" readonly value="${esc(m.ln[active.k])}" aria-label="${active.label}">
+    </div>
+    <p class="linkhint"><b>${t('link_manual_t')}</b> — ${t('link_manual_sub')}</p>
+    <button class="btn block ghost" id="linkSearchBox" style="margin-top:10px">${t('link_search')}</button>`;
+  const url = $('#linkUrl'); if (url) url.onclick = () => url.select();
+  const sb = $('#linkSearchBox');
+  if (sb) sb.onclick = () => openOrderLink(searchUrl(active.full, m.name), active.full, m.id);
+}
+function openOrderLink(url, full, menuId) {
+  if (!url) return;
+  /* Wi-Fi tanpa internet tetap bisa membuat PWA kebuka dari cache; jangan
+     buka tab yang hanya akan menampilkan "server tidak dapat ditemukan" */
+  if (!navigator.onLine) { copyText(url); toast(t('link_offline')); return; }
+  logOrderPlatform(full, menuId ? [menuId] : []);
+  window.open(url, '_blank', 'noopener,noreferrer');
+  const modal = $('#linkModal'); if (modal) modal.classList.remove('on');
 }
 
 /* ---------- recap ---------- */
@@ -2384,6 +2448,9 @@ function bindUmkm() {
 function bindGlobal() {
   document.addEventListener('click', e => {
     SFX.init();
+    /* kartu menu: buka pemilih platform, BUKAN link + openPlatform sekaligus */
+    const ml = e.target.closest('[data-menu-link]');
+    if (ml) { e.preventDefault(); openLinkChooser(ml.dataset.menuLink, ml.dataset.plink); return; }
     const g = e.target.closest('[data-go]');
     if (g) { SFX.play('tap'); go(g.dataset.go); return; }
 
@@ -2488,6 +2555,9 @@ function bindGlobal() {
       e.preventDefault();
       const v = e.target.value.trim(); if (v) sendChat(v);
     }
+    if (e.target.matches && e.target.matches('[data-plink-pick]') && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); linkPickKey = e.target.dataset.plinkPick; SFX.play('tap'); renderLinkChooser(); return;
+    }
     const goEl = e.target.closest ? e.target.closest('[data-go][role="button"]') : null;
     if (goEl && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault(); SFX.play('tap'); go(goEl.dataset.go); return;
@@ -2498,6 +2568,21 @@ function bindGlobal() {
   // delegated handlers for dynamically rendered blocks (target may be a child svg/path)
   document.addEventListener('click', e => {
     const hit = sel => e.target.closest(sel);
+    /* pemilih platform: tombol di dalam row dicek lebih dulu */
+    const cp = hit('[data-plink-copy]');
+    if (cp) {
+      const p = ORDER_PLATFORMS.find(x => x.k === cp.dataset.plinkCopy);
+      if (p && linkPickMenu && linkPickMenu.ln[p.k]) { copyText(linkPickMenu.ln[p.k]); toast(t('link_copied')); }
+      return;
+    }
+    const op = hit('[data-plink-open]');
+    if (op) {
+      const p = ORDER_PLATFORMS.find(x => x.k === op.dataset.plinkOpen);
+      if (p && linkPickMenu && linkPickMenu.ln[p.k]) openOrderLink(linkPickMenu.ln[p.k], p.full, linkPickMenu.id);
+      return;
+    }
+    const pk = hit('[data-plink-pick]');
+    if (pk) { linkPickKey = pk.dataset.plinkPick; SFX.play('tap'); renderLinkChooser(); return; }
     if (hit('#shuffleBtn')) { openSpinPop(); return; }
     if (hit('#spinBtn')) { doSpin(); return; }
     if (hit('#spinAgain')) { doSpin(); return; }
@@ -2529,6 +2614,7 @@ function bindGlobal() {
     if (e.target.closest('#shareModal .closebtn') || e.target.id === 'shareModal') { $('#shareModal').classList.remove('on'); return; }
     if (e.target.closest('#installModal .closebtn') || e.target.id === 'installModal') { $('#installModal').classList.remove('on'); return; }
     if (e.target.closest('#spinModal .closebtn') || e.target.id === 'spinModal') { $('#spinModal').classList.remove('on'); SFX.stopTicks(); return; }
+    if (e.target.closest('#linkModal .closebtn') || e.target.id === 'linkModal') { $('#linkModal').classList.remove('on'); return; }
   });
 
   window.addEventListener('hashchange', () => {

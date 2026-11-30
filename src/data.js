@@ -509,6 +509,11 @@ const I18N_EXTRA = {
     retry:'Coba lagi', share_ig_toast:'Gambar tersimpan & caption disalin. Buka Instagram → Story → unggah.',
     google_soon:'Google login segera hadir, pakai nomor WhatsApp dulu ya', reg_exists:'Kontak sudah terdaftar. Coba masuk.',
     reg_fail:'Gagal mendaftar', pet_reset:'Posisi Cimo direset',
+    modal_link:'Mau pesan lewat mana?', link_pick_sub:'Pilih platform yang bisa dibuka di perangkatmu. Link asli tetap dipakai.',
+    link_open:'Buka', link_copy:'Salin link', link_copied:'Link disalin',
+    link_search:'Cari menu di platform ini', link_offline:'Kamu sedang offline. Link sudah disalin — buka lagi setelah terhubung.',
+    link_offline_tip:'Kamu sedang offline. Salin link dulu, lalu buka setelah terhubung.',
+    link_manual_t:'Buka di browser lain', link_manual_sub:'Kalau halaman tidak bisa dibuka, salin link ini lalu tempel di Safari/Chrome.',
   },
   en: {
     cart_view:'View Order', chat_reset_tip:'Reset', chat_voice_tip:'Voice', chat_listening:'Listening…',
@@ -538,6 +543,11 @@ const I18N_EXTRA = {
     retry:'Try again', share_ig_toast:'Image saved and caption copied. Open Instagram → Story → upload.',
     google_soon:'Google sign-in is coming soon. Use your WhatsApp number for now.', reg_exists:'This contact is already registered. Please sign in.',
     reg_fail:'Registration failed', pet_reset:'Cimo position reset',
+    modal_link:'Where would you like to order?', link_pick_sub:'Pick a platform that works on your device. The original links are kept as-is.',
+    link_open:'Open', link_copy:'Copy link', link_copied:'Link copied',
+    link_search:'Search this platform', link_offline:'You are offline. The link was copied — open it once you are connected.',
+    link_offline_tip:'You are offline. Copy the link first, then open it once you are connected.',
+    link_manual_t:'Open in another browser', link_manual_sub:'If the page will not load, copy this link and paste it into Safari/Chrome.',
   },
   zh: {
     cart_view:'查看订单', chat_reset_tip:'重置', chat_voice_tip:'语音', chat_listening:'正在聆听…',
@@ -567,6 +577,11 @@ const I18N_EXTRA = {
     retry:'重试', share_ig_toast:'图片已保存，文案已复制。打开 Instagram → 动态 → 上传。',
     google_soon:'Google 登录即将推出，请暂时使用 WhatsApp 号码。', reg_exists:'该联系方式已注册，请直接登录。',
     reg_fail:'注册失败', pet_reset:'Cimo 位置已重置',
+    modal_link:'想通过哪个平台下单？', link_pick_sub:'选择你设备上能打开的平台，原始链接保持不变。',
+    link_open:'打开', link_copy:'复制链接', link_copied:'链接已复制',
+    link_search:'在此平台搜索', link_offline:'你目前离线。链接已复制，联网后再打开。',
+    link_offline_tip:'你目前离线。请先复制链接，联网后再打开。',
+    link_manual_t:'在其他浏览器打开', link_manual_sub:'如果页面打不开，请复制链接并粘贴到 Safari/Chrome。',
   },
   hi: {
     cart_view:'ऑर्डर देखें', chat_reset_tip:'रीसेट', chat_voice_tip:'आवाज़', chat_listening:'सुन रहा हूँ…',
@@ -596,6 +611,11 @@ const I18N_EXTRA = {
     retry:'फिर से कोशिश करें', share_ig_toast:'इमेज सेव हो गई और कैप्शन कॉपी हो गया। Instagram → स्टोरी → अपलोड करें।',
     google_soon:'Google लॉगिन जल्द आएगा। अभी WhatsApp नंबर इस्तेमाल करें।', reg_exists:'यह संपर्क पहले से पंजीकृत है। लॉग इन करें।',
     reg_fail:'पंजीकरण विफल', pet_reset:'Cimo की स्थिति रीसेट हो गई',
+    modal_link:'किस प्लेटफ़ॉर्म से ऑर्डर करें?', link_pick_sub:'वह प्लेटफ़ॉर्म चुनें जो आपके डिवाइस पर चले। मूल लिंक वैसे ही रहेंगे।',
+    link_open:'खोलें', link_copy:'लिंक कॉपी करें', link_copied:'लिंक कॉपी हो गया',
+    link_search:'इस प्लेटफ़ॉर्म पर खोजें', link_offline:'आप ऑफ़लाइन हैं। लिंक कॉपी हो गया — कनेक्ट होने पर खोलें।',
+    link_offline_tip:'आप ऑफ़लाइन हैं। पहले लिंक कॉपी करें, कनेक्ट होने पर खोलें।',
+    link_manual_t:'दूसरे ब्राउज़र में खोलें', link_manual_sub:'अगर पेज न खुले तो यह लिंक कॉपी करके Safari/Chrome में चिपकाएँ।',
   },
 };
 Object.keys(I18N_EXTRA).forEach(lang => Object.assign(I18N[lang], I18N_EXTRA[lang]));
