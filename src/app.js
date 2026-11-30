@@ -32,6 +32,23 @@ function sheetCall(params, cb) {
   setTimeout(() => { if (!done) { done = true; cleanup(); cb && cb(null, 'timeout'); } }, 15000);
 }
 
+/* Webhook v3 hanya menulis lewat POST JSON. fetch dengan Content-Type
+   application/json memicu preflight CORS yang tidak dijawab Apps Script,
+   jadi body dikirim sebagai text/plain dalam mode no-cors — request tetap
+   sampai dan baris tetap tersimpan. Role ini tidak bisa dibaca (opaque),
+   jadi keberhasilan dianggap ok selama request tidak gagal di jaringan. */
+function sheetPost(params, cb) {
+  if (!SHEET_WEBHOOK_URL) return;
+  fetch(SHEET_WEBHOOK_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify(params),
+    cache: 'no-store'
+  }).then(() => cb && cb({ status: 'success' }, 'ok'))
+    .catch(() => cb && cb(null, 'error'));
+}
+
 function reportToSheet(action, user, attempt) {
   if (!SHEET_WEBHOOK_URL || !user) return;
   const tries = attempt || 0;
@@ -52,7 +69,7 @@ function reportToSheet(action, user, attempt) {
       klik_order: 'Tidak'
     };
   } catch (e) { return; }
-  sheetCall(payload, (res, why) => {
+  sheetPost(payload, (res, why) => {
     if (res && res.status === 'success') return;
     /* ulangi HANYA kalau request tidak sampai ke server (bukan ditolak server) */
     if (!res && why === 'error' && tries < 2) {
