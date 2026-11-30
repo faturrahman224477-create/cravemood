@@ -13,6 +13,13 @@ const PUBLIC_URL = 'https://cravemood.apps.workbuddy.host/?sharecode=NG6DCXKIRE'
    Registration and login events are posted here; the script adds the WITA timestamp. */
 const SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbycOUvKyboDebg6QE200FirBM1ZZYjuNLeGGzyaaiFnKgiPum83eSQI22_Iv7VKn8q7/exec';
 
+/* Status VIP dibaca langsung dari sheet yang dibagikan publik.
+   Webhook v3.0 yang sekarang dipasang hanya menulis dan membalas info singkat
+   untuk semua GET — action=cek_vip tidak dijawab. Google Visualization JSONP
+   ini membaca tab yang sama tanpa perlu deploy ulang Apps Script. */
+const VIP_SHEET_ID = '1_np192gRgODOvtFTkgYZiZS6t8pe1H_ms7DyZRjBcwY';
+const VIP_SHEET_URL = 'https://docs.google.com/spreadsheets/d/' + VIP_SHEET_ID + '/gviz/tq';
+
 /* Apps Script tidak mengirim header CORS, jadi fetch() biasa tidak bisa membaca
    balasannya. Kita pakai JSONP (<script>) — tulisannya tetap terjadi di server,
    dan kita benar-benar bisa memastikan barisnya tersimpan. */
@@ -82,39 +89,89 @@ function reportToSheet(action, user, attempt) {
 }
 
 /* ===== VIP dibaca dari sheet =====
-   Status VIP ditentukan di spreadsheet (status_langganan + tgl_berakhir),
-   bukan di perangkat. Tanpa langkah ini, mengubah status di sheet tidak
-   berpengaruh apa pun — aplikasi hanya tahu VIP yang dibeli di HP itu sendiri.
-
-   PENTING: webhook versi lama tidak mengenal aksi "cek_vip" dan akan
-   menyimpannya sebagai baris kunjungan (baris sampah). Jadi kita tanya dulu
-   versi server lewat panggilan tanpa aksi; cek_vip hanya dikirim kalau >= 2. */
-let _sheetVer = 0;
-function sheetVer(cb) {
-  if (_sheetVer) return cb(_sheetVer);
-  if (!SHEET_WEBHOOK_URL) return cb(0);
-  sheetCall({}, res => {
-    _sheetVer = (res && res.ver) ? Number(res.ver) : 1;
-    cb(_sheetVer);
+   Status VIP ditentukan di spreadsheet (status_langganan + paket_langganan +
+   tgl_berakhir_langganan), bukan di perangkat. Jadi mengubah baris di sheet
+   langsung mengubah status di aplikasi setelah halaman dibuka/reload. */
+let _cmVipSeq = 0;
+function vipSheetRead(cb) {
+  const name = 'cmVip' + (++_cmVipSeq) + '_' + Date.now().toString(36);
+  const qs = new URLSearchParams({
+    sheet: 'Data_Pengunjung',
+    tqx: 'responseHandler:' + name,
+    t: String(Date.now())
   });
+  const s = document.createElement('script');
+  let done = false;
+  const cleanup = () => {
+    try { delete window[name]; } catch (e) { window[name] = undefined; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+  };
+  window[name] = data => { done = true; cleanup(); try { cb && cb(data || null); } catch (e) {} };
+  s.onerror = () => { if (!done) { done = true; cleanup(); cb && cb(null); } };
+  s.src = VIP_SHEET_URL + '?' + qs.toString();
+  document.head.appendChild(s);
+  setTimeout(() => { if (!done) { done = true; cleanup(); cb && cb(null); } }, 12000);
 }
+
+function vipCell(row, idx) {
+  const c = (idx == null || !row || !row.c) ? null : row.c[idx];
+  if (!c || c.v == null) return '';
+  return String(c.f != null && c.f !== '' ? c.f : c.v);
+}
+function vipDate(v) {
+  const s = String(v || '').trim();
+  let m = s.match(/^Date\((\d+),(\d+),(\d+)\)$/);
+  if (m) return new Date(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const p = s.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+function vipIso(v) {
+  const s = String(v || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = vipDate(s);
+  if (!d) return '';
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function vipToday() { return vipIso(new Date()); }
 
 function refreshVip(cb) {
   const u = App.user;
-  if (!u || !u.id || !SHEET_WEBHOOK_URL) { if (cb) cb(false); return; }
-  sheetVer(v => {
-    if (v < 2) { if (cb) cb(false); return; }
-    sheetCall({ action: 'cek_vip', user_id: u.id, nomor_wa: u.contact || '' }, res => {
-      if (!res || res.status !== 'success') { if (cb) cb(false); return; }
-      const on = !!res.vip;
-      const changed = !!u.vip !== on;
-      App.vipMenunggu = !!res.menunggu;
-      App.vipSampai = res.sampai || null;
-      u.vip = on;
-      u.vip_expiry = res.sampai || null;
-      try { DB.setVip(u.id, on, res.sampai || null); } catch (e) {}
-      if (cb) cb(changed);
+  if (!u || !u.id || !VIP_SHEET_URL) { if (cb) cb(false); return; }
+  vipSheetRead(res => {
+    if (!res || !res.table || !res.table.cols || !res.table.rows) { if (cb) cb(false); return; }
+    const idx = {};
+    res.table.cols.forEach((c, i) => { idx[c.label] = i; });
+    const uid = String(u.id || '').trim();
+    const wa = String(u.contact || '').replace(/\D/g, '');
+    const today = vipToday();
+    let best = null, menunggu = false;
+    res.table.rows.forEach(row => {
+      const rowUid = vipCell(row, idx['user_id']);
+      const rowWa = vipCell(row, idx['Nomor Whatsapp']).replace(/\D/g, '');
+      const mine = (uid && rowUid === uid) || (wa && rowWa === wa);
+      if (!mine) return;
+      const status = vipCell(row, idx['status_langganan']).trim();
+      if (status === 'Menunggu') { menunggu = true; return; }
+      if (status !== 'Aktif') return;
+      const paket = vipCell(row, idx['paket_langganan']).trim();
+      if (!/^(1|3|12) Bulan$/.test(paket)) return;
+      const sampai = vipIso(vipCell(row, idx['tgl_berakhir_langganan']));
+      if (!sampai || !vipDate(sampai) || sampai < today) return;
+      if (!best || sampai > best.sampai) best = { paket: paket, sampai: sampai };
     });
+    const on = !!best;
+    const changed = !!u.vip !== on;
+    App.vipMenunggu = !best && menunggu;
+    App.vipSampai = best ? best.sampai : null;
+    u.vip = on;
+    u.vip_expiry = best ? best.sampai : null;
+    try { DB.setVip(u.id, on, best ? best.sampai : null); } catch (e) {}
+    if (cb) cb(changed);
   });
 }
 
@@ -448,12 +505,10 @@ function menuShot(id) {
   return (typeof MENU_PHOTOS !== 'undefined' && MENU_PHOTOS[id]) || '';
 }
 
-/* isi satu potongan roda: foto aslinya, dan hanya kalau tidak ada foto
-   baru jatuh ke emoji — emoji per jenis makanan sering salah piring
-   (Lumpia Sayur tampil sebagai udang) */
+/* Potongan roda memakai ikon saja. Foto asli dari toko TETAP dipakai di hasil
+   putaran, kartu menu, dan keranjang — lihat menuShot()/renderSpinResult(). */
 function segPic(m, i) {
-  const s = menuShot(m.id);
-  return s ? `<img src="${esc(s)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : foodEmoji(m, i);
+  return `<b class="ficon" aria-hidden="true">${foodEmoji(m, i)}</b>`;
 }
 
 function renderRecs() {
@@ -1790,20 +1845,17 @@ async function submitVipPayment(pkg) {
       SFX.play('success');
       /* catat klaim ke sheet supaya pemilik melihatnya sebagai "Menunggu" —
          status VIP sendiri baru aktif setelah pemilik menyetujui.
-         Dilewati kalau webhook masih versi lama (akan jadi baris sampah). */
-      sheetVer(v => {
-        if (v < 2) return;
-        sheetCall({
-          action: 'bayar',
-          user_id: App.user.id,
-          nama_lengkap: App.user.name || '',
-          nomor_wa: App.user.contact || '',
-          paket_langganan: pkg.label,
-          pendapatan_langganan_rp: pkg.price,
-          metode_pembayaran: 'QRIS',
-          titik_putus_terakhir: 'klaim_bayar ' + orderId,
-        }, () => {});
-      });
+         Webhook v3 hanya menerima tulisan lewat POST no-cors. */
+      sheetPost({
+        action: 'bayar',
+        user_id: App.user.id,
+        nama_lengkap: App.user.name || '',
+        nomor_wa: App.user.contact || '',
+        paket_langganan: pkg.label,
+        pendapatan_langganan_rp: pkg.price,
+        metode_pembayaran: 'QRIS',
+        titik_putus_terakhir: 'klaim_bayar ' + orderId,
+      }, () => {});
       vipStep = 'pending'; renderVipModal();
     } else { toast(t('vip_tx_fail')); }
   } catch (e) { toast(t('vip_pay_fail')); }
