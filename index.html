@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1796022052082">
+<meta name="build" content="1796024249139">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -1298,7 +1298,9 @@ body{
 .fc-badge{background:rgba(255,255,255,.78);color:var(--ci,#8a5a2a);border-radius:99px;
   padding:4px 11px;font:600 .68rem Fredoka}
 .fc-slot{border-radius:16px;background:rgba(255,255,255,.55);padding:8px;display:flex;flex-direction:column;gap:6px}
-.fc-photo{border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:168px;line-height:0;background:#fff;position:relative}
+/* lebar penuh: aspect-ratio + max-height dulu menyusutkan lebar foto saat
+   tinggi dibatasi, menyisakan ruang kosong di sebelah kanan */
+.fc-photo{width:100%;height:168px;border-radius:12px;overflow:hidden;line-height:0;background:#fff;position:relative}
 .fc-art{width:100%;height:100%;display:block}
 /* foto produk asli menimpa ilustrasi; kalau file hilang, img dibuang dan
    ilustrasi di belakangnya otomatis terlihat lagi */
