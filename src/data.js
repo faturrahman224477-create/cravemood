@@ -721,7 +721,7 @@ const CIMO_ACC_LIST = [
   {id:'scarf',    icon:'🧣', name:'Syal', nameI18n:{en:'Scarf',zh:'围巾',hi:'स्कार्फ़'}},
   {id:'star',     icon:'✨', name:'Bintang', nameI18n:{en:'Star',zh:'星星',hi:'तारा'}},
   {id:'headphone',icon:'🎧', name:'Headphone', nameI18n:{en:'Headphone',zh:'耳机',hi:'हेडफ़ोन'}},
-  {id:'cutlery', icon:'🍴', name:'Sendok & Garpu', nameI18n:{en:'Spoon & Fork',zh:'勺子和叉子',hi:'चम्मच और काँटा'}},
+  {id:'cutlery', icon:'🥄', name:'Sendok', nameI18n:{en:'Spoon',zh:'勺子',hi:'चम्मच'}},
 ];
 
 /* payment account for manual VIP payment */

@@ -18,18 +18,6 @@ const MARAH_FROWN = '<path d="M86 108Q100 98 114 108" fill="none" stroke="#2f2a6
 let _cu = 0;
 
 /* ===== VIP look: warna + aksesori dibaca dari App, dipakai semua mood ===== */
-function _hexHue(hex) {
-  const n = parseInt(String(hex || '').replace('#', ''), 16);
-  if (isNaN(n)) return 22;
-  const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-  if (!d) return 0;
-  let h = 0;
-  if (max === r) h = ((g - b) / d) % 6;
-  else if (max === g) h = (b - r) / d + 2;
-  else h = (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
-}
 function _shade(hex, amt) {
   const raw = String(hex || '').replace('#', '');
   if (!/^[0-9a-f]{6}$/i.test(raw)) return '#ffa9c9';
@@ -54,7 +42,7 @@ const CIMO_ACCESSORIES = {
   scarf: '<path d="M52 126Q100 146 148 126L142 144Q100 160 58 144Z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/><path d="M136 140l16 26-12 4-14-24z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/>',
   star: '<path d="M24 20l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1z" fill="#ffd25e" stroke="#e0a82e" stroke-width="2"/>',
   headphone: '<path d="M28 98a72 72 0 0 1 144 0" fill="none" stroke="#5b3a8e" stroke-width="11" stroke-linecap="round"/><path d="M28 98a72 72 0 0 1 144 0" fill="none" stroke="#8a63c9" stroke-width="4" stroke-linecap="round"/><rect x="18" y="82" width="28" height="48" rx="13" fill="#7a52b8" stroke="#5b3a8e" stroke-width="3"/><rect x="154" y="82" width="28" height="48" rx="13" fill="#7a52b8" stroke="#5b3a8e" stroke-width="3"/><path d="M32 92v28M168 92v28" stroke="#b79ae6" stroke-width="3" stroke-linecap="round"/>',
-  cutlery: '<g stroke-linecap="round" stroke-linejoin="round"><path d="M30 110L14 58" stroke="#9aa6b5" stroke-width="5"/><path d="M14 58v-11M21 58v-11M28 58v-11M14 47h14" stroke="#9aa6b5" stroke-width="4"/><path d="M170 104L186 54" stroke="#b8914f" stroke-width="5"/><ellipse cx="189" cy="46" rx="8" ry="12" transform="rotate(18 189 46)" fill="#e8c98a" stroke="#b8914f" stroke-width="2"/></g>',
+  cutlery: '<g stroke-linecap="round" stroke-linejoin="round"><path d="M170 104L186 54" stroke="#b8914f" stroke-width="5"/><ellipse cx="189" cy="46" rx="9" ry="13" transform="rotate(18 189 46)" fill="#e8c98a" stroke="#b8914f" stroke-width="2"/><ellipse cx="186" cy="43" rx="3.2" ry="5" transform="rotate(18 186 43)" fill="#fff" opacity=".35"/></g>',
 };
 function cimoOverlay(costume, acc, dk, clipId, transform) {
   let s = '';
@@ -75,17 +63,21 @@ function cimo(mood, size, peek, costume, staticMouth) {
   const baseA = MOODC[mood][0], baseB = MOODC[mood][1];
   const a = custom ? _shade(custom, 24) : baseA;
   const b = custom ? _shade(custom, -20) : baseB;
-  const tint = custom ? `hue-rotate(${Math.round(_hexHue(custom) - 22)}deg) saturate(105%)` : '';
   const cid = 'k' + (_cu++);
-  const mTransform = mood === 'marah' ? 'translate(10 24) scale(.9)' : '';
+  /* the supplied marah artwork is orange only. When a VIP colour is active we
+     draw the vector body instead — a CSS hue-rotate filter on an SVG <image>
+     is ignored by Safari/iOS, so the thumbnail stayed orange there. The vector
+     body uses the real fill colour in every browser and keeps the angry face. */
+  const useArt = mood === 'marah' && !custom;
+  const mTransform = useArt ? 'translate(10 24) scale(.9)' : '';
   const overlay = cimoOverlay(costume, look.acc, b, cid, mTransform);
   /* the marah mood uses the complete supplied illustration. A patch + moving
      ellipse sit on top of the printed frown so lip-sync works like the others. */
-  if (mood === 'marah') {
+  if (useArt) {
     /* supplied artwork: the side nubs and printed frown were removed from the
        PNG so the SVG mouth can animate exactly like every other expression.
-       VIP color is applied as an SVG filter so the artwork keeps its shading. */
-    const art = `<image href="${MARAH_IMG}" x="0" y="-6" width="200" height="200" preserveAspectRatio="xMidYMid meet"${tint ? ` style="filter:${tint}"` : ''}/>`;
+       This art is only used without a VIP custom colour; see useArt above. */
+    const art = `<image href="${MARAH_IMG}" x="0" y="-6" width="200" height="200" preserveAspectRatio="xMidYMid meet"/>`;
     const mouths = staticMouth
       ? `<g class="cmmouth">${MARAH_FROWN}</g>`
       : `<g class="cmmouth">${MARAH_FROWN}</g><g class="cmtalkmouth"><ellipse cx="100" cy="104" rx="10" ry="5.6" fill="#7a2a55"/><ellipse cx="100" cy="107" rx="6" ry="2.4" fill="#ff8fa8"/></g>`;
@@ -115,7 +107,14 @@ function cimo(mood, size, peek, costume, staticMouth) {
   const st = (d, w) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w || 4}" stroke-linecap="round" stroke-linejoin="round"/>`;
   let e = eye(76) + eye(124), x = '', mo = st('M90 110Q100 119 110 110');
   const TY = {def:0, senang:0, sedih:4, marah:2, capek:0, kecewa:6, bingung:0};
-  x += `<g transform="translate(0 ${TY[mood]})">` + st('M60 74l-6-4M64 69l-3-6M140 74l6-4M136 69l3-6', 3) + '</g>';
+  x += `<g transform="translate(0 ${TY[mood]})">` + st(mood === 'marah'
+    ? 'M58 70l16 8M62 64l-8-2M142 70l-16 8M138 64l8-2'
+    : 'M60 74l-6-4M64 69l-3-6M140 74l6-4M136 69l3-6', mood === 'marah' ? 4 : 3) + '</g>';
+
+  if (mood === 'marah') {
+    mo = st('M86 108Q100 98 114 108', 5);
+    x += '<path d="M156 26l7 7M163 26l-7 7" fill="none" stroke="#e8505b" stroke-width="3.4" stroke-linecap="round"/>';
+  }
 
   if (mood === 'senang') {
     mo = '<path d="M84 106Q100 134 116 106Z" fill="#7a2a55"/><ellipse cx="100" cy="122" rx="8" ry="4.5" fill="#ff8fa8"/>';
