@@ -53,8 +53,8 @@ const CIMO_ACCESSORIES = {
   glasses: '<g fill="rgba(255,255,255,.28)" stroke="#3a2142" stroke-width="3"><circle cx="76" cy="88" r="17"/><circle cx="124" cy="88" r="17"/><path d="M93 88h14"/></g><path d="M59 86l-14-5M141 86l14-5" fill="none" stroke="#3a2142" stroke-width="3" stroke-linecap="round"/>',
   scarf: '<path d="M52 126Q100 146 148 126L142 144Q100 160 58 144Z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/><path d="M136 140l16 26-12 4-14-24z" fill="#ef476f" stroke="#b82f55" stroke-width="2"/>',
   star: '<path d="M24 20l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1z" fill="#ffd25e" stroke="#e0a82e" stroke-width="2"/>',
-  headphone: '<path d="M44 92a56 56 0 0 1 112 0" fill="none" stroke="#5b3a8e" stroke-width="8" stroke-linecap="round"/><rect x="34" y="86" width="18" height="30" rx="8" fill="#7a52b8"/><rect x="148" y="86" width="18" height="30" rx="8" fill="#7a52b8"/>',
-  mustache: '<path d="M100 110q-14-12-26 0q12-4 26 4q14-8 26-4q-12-12-26 0z" fill="#4a2c2a"/>',
+  headphone: '<path d="M28 98a72 72 0 0 1 144 0" fill="none" stroke="#5b3a8e" stroke-width="11" stroke-linecap="round"/><path d="M28 98a72 72 0 0 1 144 0" fill="none" stroke="#8a63c9" stroke-width="4" stroke-linecap="round"/><rect x="18" y="82" width="28" height="48" rx="13" fill="#7a52b8" stroke="#5b3a8e" stroke-width="3"/><rect x="154" y="82" width="28" height="48" rx="13" fill="#7a52b8" stroke="#5b3a8e" stroke-width="3"/><path d="M32 92v28M168 92v28" stroke="#b79ae6" stroke-width="3" stroke-linecap="round"/>',
+  cutlery: '<g stroke-linecap="round" stroke-linejoin="round"><path d="M30 110L14 58" stroke="#9aa6b5" stroke-width="5"/><path d="M14 58v-11M21 58v-11M28 58v-11M14 47h14" stroke="#9aa6b5" stroke-width="4"/><path d="M170 104L186 54" stroke="#b8914f" stroke-width="5"/><ellipse cx="189" cy="46" rx="8" ry="12" transform="rotate(18 189 46)" fill="#e8c98a" stroke="#b8914f" stroke-width="2"/></g>',
 };
 function cimoOverlay(costume, acc, dk, clipId, transform) {
   let s = '';

@@ -1158,11 +1158,11 @@ function viewProfile() {
     <p class="hint" style="margin:4px 0 0;opacity:.85">${t('lvl_rule')}</p>
   </div>
 
-  <div class="card" style="margin-top:12px">
-    <div class="between"><b style="font-size:.95rem">${IL().title}</b>${PLAT.standalone ? `<span class="tag mint">✓ ${IL().off}</span>` : ''}</div>
+  ${PLAT.standalone ? '' : `<div class="card" style="margin-top:12px">
+    <div class="between"><b style="font-size:.95rem">${IL().title}</b></div>
     <p class="hint" style="margin:5px 0 0">${IL().sub}</p>
     <button class="btn block" data-install style="margin-top:10px">${icon('down')} ${IL().install}</button>
-  </div>
+  </div>`}
 
   <div class="card" style="margin-top:12px">
     <div class="between"><b style="font-size:.95rem">${t('prof_lang')}</b>
@@ -2513,7 +2513,9 @@ function go(v) {
   location.hash = '#/' + v;
   render();
 }
-function render() {
+function render(opts) {
+  const keepScroll = !!(opts && opts.keepScroll);
+  const savedY = keepScroll ? window.scrollY : 0;
   const v = currentView;
   document.body.dataset.view = v;
   applyMoodBg();
@@ -2545,7 +2547,12 @@ function render() {
   const pet = $('#pet');
   if (pet) pet.classList.toggle('hide', v === 'chat');
   updateCartBar();
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  if (keepScroll) {
+    window.scrollTo({ top: savedY, behavior: 'auto' });
+    requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: 'auto' }));
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 }
 
 function bindUmkm() {
@@ -2634,14 +2641,14 @@ function bindGlobal() {
     if (cos) {
       if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
       App.costum = cos.dataset.costum || '';
-      savePrefs(); SFX.play('pop'); render(); toast(t('prof_saved'));
+      savePrefs(); SFX.play('pop'); render({ keepScroll: true }); toast(t('prof_saved'));
       return;
     }
     const clr = e.target.closest('[data-cimo-color]');
     if (clr) {
       if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
       App.cimoColor = clr.dataset.cimoColor || '';
-      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      savePrefs(); SFX.play('pop'); render({ keepScroll: true }); toast(t('vip_saved'));
       return;
     }
     const acc = e.target.closest('[data-acc]');
@@ -2651,13 +2658,13 @@ function bindGlobal() {
       const at = list.indexOf(id);
       if (at > -1) list.splice(at, 1); else list.push(id);
       App.cimoAcc = list;
-      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      savePrefs(); SFX.play('pop'); render({ keepScroll: true }); toast(t('vip_saved'));
       return;
     }
     if (e.target.closest('#cimoReset')) {
       if (!isVip()) { toast(t('vip_only')); SFX.play('error'); return; }
       App.cimoColor = ''; App.cimoAcc = []; App.costum = '';
-      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      savePrefs(); SFX.play('pop'); render({ keepScroll: true }); toast(t('vip_saved'));
       return;
     }
     const lang = e.target.closest('[data-lang]');
@@ -2682,7 +2689,7 @@ function bindGlobal() {
     if (id === 'cimoColorCustom') {
       if (!isVip()) { toast(t('vip_only')); e.target.value = App.cimoColor || '#ff7aa8'; return; }
       App.cimoColor = /^#[0-9a-f]{6}$/i.test(e.target.value) ? e.target.value : '';
-      savePrefs(); SFX.play('pop'); render(); toast(t('vip_saved'));
+      savePrefs(); SFX.play('pop'); render({ keepScroll: true }); toast(t('vip_saved'));
     }
   });
 
