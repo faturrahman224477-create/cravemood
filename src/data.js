@@ -514,6 +514,7 @@ const I18N_EXTRA = {
     link_search:'Cari menu di platform ini', link_offline:'Kamu sedang offline. Link sudah disalin — buka lagi setelah terhubung.',
     link_offline_tip:'Kamu sedang offline. Salin link dulu, lalu buka setelah terhubung.',
     link_manual_t:'Buka di browser lain', link_manual_sub:'Kalau halaman tidak bisa dibuka, salin link ini lalu tempel di Safari/Chrome.',
+    shopee_note:'Halaman web ShopeeFood sudah ditutup. Di HP link ini membuka aplikasi Shopee; di desktop dibuka ke pencarian Shopee.',
   },
   en: {
     cart_view:'View Order', chat_reset_tip:'Reset', chat_voice_tip:'Voice', chat_listening:'Listening…',
@@ -548,6 +549,7 @@ const I18N_EXTRA = {
     link_search:'Search this platform', link_offline:'You are offline. The link was copied — open it once you are connected.',
     link_offline_tip:'You are offline. Copy the link first, then open it once you are connected.',
     link_manual_t:'Open in another browser', link_manual_sub:'If the page will not load, copy this link and paste it into Safari/Chrome.',
+    shopee_note:'The ShopeeFood web page has been retired. On a phone this link opens the Shopee app; on desktop it opens Shopee search.',
   },
   zh: {
     cart_view:'查看订单', chat_reset_tip:'重置', chat_voice_tip:'语音', chat_listening:'正在聆听…',
@@ -582,6 +584,7 @@ const I18N_EXTRA = {
     link_search:'在此平台搜索', link_offline:'你目前离线。链接已复制，联网后再打开。',
     link_offline_tip:'你目前离线。请先复制链接，联网后再打开。',
     link_manual_t:'在其他浏览器打开', link_manual_sub:'如果页面打不开，请复制链接并粘贴到 Safari/Chrome。',
+    shopee_note:'ShopeeFood 网页版已关闭。手机上此链接会打开 Shopee 应用；电脑上会打开 Shopee 搜索页。',
   },
   hi: {
     cart_view:'ऑर्डर देखें', chat_reset_tip:'रीसेट', chat_voice_tip:'आवाज़', chat_listening:'सुन रहा हूँ…',
@@ -616,6 +619,7 @@ const I18N_EXTRA = {
     link_search:'इस प्लेटफ़ॉर्म पर खोजें', link_offline:'आप ऑफ़लाइन हैं। लिंक कॉपी हो गया — कनेक्ट होने पर खोलें।',
     link_offline_tip:'आप ऑफ़लाइन हैं। पहले लिंक कॉपी करें, कनेक्ट होने पर खोलें।',
     link_manual_t:'दूसरे ब्राउज़र में खोलें', link_manual_sub:'अगर पेज न खुले तो यह लिंक कॉपी करके Safari/Chrome में चिपकाएँ।',
+    shopee_note:'ShopeeFood वेब पेज बंद कर दिया गया है। फ़ोन पर यह लिंक Shopee ऐप खोलेगा; डेस्कटॉप पर Shopee खोज खुलेगी।',
   },
 };
 Object.keys(I18N_EXTRA).forEach(lang => Object.assign(I18N[lang], I18N_EXTRA[lang]));

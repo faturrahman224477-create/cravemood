@@ -824,8 +824,17 @@ function searchUrl(full, name) {
   return {
     gofood: 'https://gofood.co.id/id/search?q=' + q,
     grabfood: 'https://food.grab.com/id/id/search?query=' + q,
-    shopeefood: 'https://shopeefood.co.id/search?keyword=' + q,
+    /* shopeefood.co.id/search sudah mati; halaman web ShopeeFood dicabut.
+       Yang masih jalan adalah pencarian Shopee biasa + parameter affiliate. */
+    shopeefood: 'https://shopee.co.id/search?keyword=' + q + '&mmp_pid=an_11301152061&utm_source=an_11301152061',
   }[full] || '';
+}
+/* Jembatan: HP membuka aplikasi Shopee lewat link affiliate asli, desktop
+   diarahkan ke halaman Shopee yang masih bisa dibuka. Link di dataset tetap
+   dipakai apa adanya — jembatan ini hanya memilih tujuan akhir. */
+function shopeeBridgeUrl(original, menu) {
+  const base = new URL('shopee.html', location.href).toString();
+  return base + '?u=' + encodeURIComponent(original || '') + '&q=' + encodeURIComponent(menu ? menu.name : '');
 }
 function logOrderPlatform(full, ids) {
   if (!App.user) return;
@@ -852,7 +861,7 @@ function openPlatform(k) {
   if (!navigator.onLine) { copyText(url); toast(t('link_offline')); return; }
   logOrderPlatform(k, ids);
   App.lastPlatform = k;
-  window.open(url, '_blank', 'noopener,noreferrer');
+  window.open(k === 'shopeefood' && exact ? shopeeBridgeUrl(exact, withLink) : url, '_blank', 'noopener,noreferrer');
   go('ordersent');
 }
 
@@ -891,6 +900,7 @@ function renderLinkChooser() {
       <label>${active.label}</label>
       <input id="linkUrl" readonly value="${esc(m.ln[active.k])}" aria-label="${active.label}">
     </div>
+    ${active.k === 'spf' ? `<p class="linkhint">${t('shopee_note')}</p>` : ''}
     <p class="linkhint"><b>${t('link_manual_t')}</b> — ${t('link_manual_sub')}</p>
     <button class="btn block ghost" id="linkSearchBox" style="margin-top:10px">${t('link_search')}</button>`;
   const url = $('#linkUrl'); if (url) url.onclick = () => url.select();
@@ -903,7 +913,9 @@ function openOrderLink(url, full, menuId) {
      buka tab yang hanya akan menampilkan "server tidak dapat ditemukan" */
   if (!navigator.onLine) { copyText(url); toast(t('link_offline')); return; }
   logOrderPlatform(full, menuId ? [menuId] : []);
-  window.open(url, '_blank', 'noopener,noreferrer');
+  const menu = menuId ? MENU.find(x => x.id === menuId) : null;
+  const dest = full === 'shopeefood' ? shopeeBridgeUrl(url, menu) : url;
+  window.open(dest, '_blank', 'noopener,noreferrer');
   const modal = $('#linkModal'); if (modal) modal.classList.remove('on');
 }
 

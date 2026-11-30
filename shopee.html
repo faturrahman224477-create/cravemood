@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Membuka Shopee…</title>
+<style>
+  body{font-family:Nunito,Arial,sans-serif;background:#fff7fa;color:#3a2142;
+    display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}
+  .card{background:#fff;border-radius:18px;padding:24px;max-width:420px;
+    box-shadow:0 8px 24px rgba(122,42,85,.14)}
+  b{font:700 1.1rem Fredoka,Nunito,sans-serif}
+  p{font:600 .82rem Nunito,sans-serif;line-height:1.5;color:#6b556e}
+  a{display:inline-block;margin-top:8px;color:#ee4d2d;font:700 .86rem Nunito,sans-serif}
+</style>
+</head>
+<body>
+<div class="card">
+  <b>Membuka Shopee…</b>
+  <p id="m">Kalau tidak langsung berpindah, gunakan tombol di bawah.</p>
+  <a id="go" href="#">Buka Shopee</a>
+</div>
+<script>
+(function () {
+  var p = new URLSearchParams(location.search);
+  var u = p.get('u') || '';
+  var q = p.get('q') || '';
+  /* only ever redirect to Shopee's own domains */
+  var safe = /^https:\/\/(spf\.shopee\.co\.id|shopee\.co\.id)\//i.test(u);
+  var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  var fallback = 'https://shopee.co.id/search?keyword=' +
+    encodeURIComponent((q || 'makanan') + ' Makassar') +
+    '&mmp_pid=an_11301152061&utm_source=an_11301152061';
+  var dest = (mobile && safe) ? u : fallback;
+  var a = document.getElementById('go');
+  a.href = dest;
+  document.getElementById('m').textContent = mobile
+    ? 'Membuka aplikasi Shopee…'
+    : 'Halaman menu web ShopeeFood sudah ditutup. Membuka pencarian Shopee yang masih aktif.';
+  setTimeout(function () { location.replace(dest); }, 700);
+})();
+</script>
+</body>
+</html>

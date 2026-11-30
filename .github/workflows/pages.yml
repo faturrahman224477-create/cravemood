@@ -54,7 +54,7 @@ jobs:
           set -e
           rm -rf _site
           mkdir -p _site
-          cp index.html build.json manifest.json sw.js _site/
+          cp index.html shopee.html build.json manifest.json sw.js _site/
           [ -d audio ] && cp -r audio _site/
           # foto menu asli dari toko (dipakai kartu + roda spinner)
           [ -d img ] && cp -r img _site/

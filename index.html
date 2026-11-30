@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
-<meta name="build" content="1796020482146">
+<meta name="build" content="1796022052082">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF7FA" media="(prefers-color-scheme: light)">
@@ -2510,6 +2510,7 @@ const I18N_EXTRA = {
     link_search:'Cari menu di platform ini', link_offline:'Kamu sedang offline. Link sudah disalin — buka lagi setelah terhubung.',
     link_offline_tip:'Kamu sedang offline. Salin link dulu, lalu buka setelah terhubung.',
     link_manual_t:'Buka di browser lain', link_manual_sub:'Kalau halaman tidak bisa dibuka, salin link ini lalu tempel di Safari/Chrome.',
+    shopee_note:'Halaman web ShopeeFood sudah ditutup. Di HP link ini membuka aplikasi Shopee; di desktop dibuka ke pencarian Shopee.',
   },
   en: {
     cart_view:'View Order', chat_reset_tip:'Reset', chat_voice_tip:'Voice', chat_listening:'Listening…',
@@ -2544,6 +2545,7 @@ const I18N_EXTRA = {
     link_search:'Search this platform', link_offline:'You are offline. The link was copied — open it once you are connected.',
     link_offline_tip:'You are offline. Copy the link first, then open it once you are connected.',
     link_manual_t:'Open in another browser', link_manual_sub:'If the page will not load, copy this link and paste it into Safari/Chrome.',
+    shopee_note:'The ShopeeFood web page has been retired. On a phone this link opens the Shopee app; on desktop it opens Shopee search.',
   },
   zh: {
     cart_view:'查看订单', chat_reset_tip:'重置', chat_voice_tip:'语音', chat_listening:'正在聆听…',
@@ -2578,6 +2580,7 @@ const I18N_EXTRA = {
     link_search:'在此平台搜索', link_offline:'你目前离线。链接已复制，联网后再打开。',
     link_offline_tip:'你目前离线。请先复制链接，联网后再打开。',
     link_manual_t:'在其他浏览器打开', link_manual_sub:'如果页面打不开，请复制链接并粘贴到 Safari/Chrome。',
+    shopee_note:'ShopeeFood 网页版已关闭。手机上此链接会打开 Shopee 应用；电脑上会打开 Shopee 搜索页。',
   },
   hi: {
     cart_view:'ऑर्डर देखें', chat_reset_tip:'रीसेट', chat_voice_tip:'आवाज़', chat_listening:'सुन रहा हूँ…',
@@ -2612,6 +2615,7 @@ const I18N_EXTRA = {
     link_search:'इस प्लेटफ़ॉर्म पर खोजें', link_offline:'आप ऑफ़लाइन हैं। लिंक कॉपी हो गया — कनेक्ट होने पर खोलें।',
     link_offline_tip:'आप ऑफ़लाइन हैं। पहले लिंक कॉपी करें, कनेक्ट होने पर खोलें।',
     link_manual_t:'दूसरे ब्राउज़र में खोलें', link_manual_sub:'अगर पेज न खुले तो यह लिंक कॉपी करके Safari/Chrome में चिपकाएँ।',
+    shopee_note:'ShopeeFood वेब पेज बंद कर दिया गया है। फ़ोन पर यह लिंक Shopee ऐप खोलेगा; डेस्कटॉप पर Shopee खोज खुलेगी।',
   },
 };
 Object.keys(I18N_EXTRA).forEach(lang => Object.assign(I18N[lang], I18N_EXTRA[lang]));
@@ -5262,8 +5266,17 @@ function searchUrl(full, name) {
   return {
     gofood: 'https://gofood.co.id/id/search?q=' + q,
     grabfood: 'https://food.grab.com/id/id/search?query=' + q,
-    shopeefood: 'https://shopeefood.co.id/search?keyword=' + q,
+    /* shopeefood.co.id/search sudah mati; halaman web ShopeeFood dicabut.
+       Yang masih jalan adalah pencarian Shopee biasa + parameter affiliate. */
+    shopeefood: 'https://shopee.co.id/search?keyword=' + q + '&mmp_pid=an_11301152061&utm_source=an_11301152061',
   }[full] || '';
+}
+/* Jembatan: HP membuka aplikasi Shopee lewat link affiliate asli, desktop
+   diarahkan ke halaman Shopee yang masih bisa dibuka. Link di dataset tetap
+   dipakai apa adanya — jembatan ini hanya memilih tujuan akhir. */
+function shopeeBridgeUrl(original, menu) {
+  const base = new URL('shopee.html', location.href).toString();
+  return base + '?u=' + encodeURIComponent(original || '') + '&q=' + encodeURIComponent(menu ? menu.name : '');
 }
 function logOrderPlatform(full, ids) {
   if (!App.user) return;
@@ -5290,7 +5303,7 @@ function openPlatform(k) {
   if (!navigator.onLine) { copyText(url); toast(t('link_offline')); return; }
   logOrderPlatform(k, ids);
   App.lastPlatform = k;
-  window.open(url, '_blank', 'noopener,noreferrer');
+  window.open(k === 'shopeefood' && exact ? shopeeBridgeUrl(exact, withLink) : url, '_blank', 'noopener,noreferrer');
   go('ordersent');
 }
 
@@ -5329,6 +5342,7 @@ function renderLinkChooser() {
       <label>${active.label}</label>
       <input id="linkUrl" readonly value="${esc(m.ln[active.k])}" aria-label="${active.label}">
     </div>
+    ${active.k === 'spf' ? `<p class="linkhint">${t('shopee_note')}</p>` : ''}
     <p class="linkhint"><b>${t('link_manual_t')}</b> — ${t('link_manual_sub')}</p>
     <button class="btn block ghost" id="linkSearchBox" style="margin-top:10px">${t('link_search')}</button>`;
   const url = $('#linkUrl'); if (url) url.onclick = () => url.select();
@@ -5341,7 +5355,9 @@ function openOrderLink(url, full, menuId) {
      buka tab yang hanya akan menampilkan "server tidak dapat ditemukan" */
   if (!navigator.onLine) { copyText(url); toast(t('link_offline')); return; }
   logOrderPlatform(full, menuId ? [menuId] : []);
-  window.open(url, '_blank', 'noopener,noreferrer');
+  const menu = menuId ? MENU.find(x => x.id === menuId) : null;
+  const dest = full === 'shopeefood' ? shopeeBridgeUrl(url, menu) : url;
+  window.open(dest, '_blank', 'noopener,noreferrer');
   const modal = $('#linkModal'); if (modal) modal.classList.remove('on');
 }
 
